@@ -51,7 +51,7 @@ def compact_hour(o):
 
 def compact_day(o):
     m=o['metric']; stamp=o['obsTimeLocal'];
-    return {'date':stamp[:10], 'lo':m.get('tempLow'), 'hi':m.get('tempHigh'),'mean':m.get('tempAvg'), 'feelLo':m.get('heatindexLow'), 'feelHi':m.get('heatindexHigh'), 'feelMean':m.get('heatindexAvg'),'rain':m.get('precipTotal'),'windMean':m.get('windspeedAvg'),'gust':m.get('windgustHigh'),'qc':o.get('qcStatus',-1),'time':stamp[11:16]}
+    return {'date':stamp[:10], 'lo':m.get('tempLow'), 'hi':m.get('tempHigh'),'mean':m.get('tempAvg'), 'feelLo':m.get('heatindexLow'), 'feelHi':m.get('heatindexHigh'), 'feelMean':m.get('heatindexAvg'),'humLo':o.get('humidityLow'),'humMean':o.get('humidityAvg'),'rain':m.get('precipTotal'),'windMean':m.get('windspeedAvg'),'gust':m.get('windgustHigh'),'qc':o.get('qcStatus',-1),'time':stamp[11:16]}
 
 def merge_hours(dst, rows):
     for o in rows:
@@ -63,6 +63,31 @@ def merge_days(dst, rows):
     for o in rows:
         a=compact_day(o); old=dst.get(a['date'])
         if old is None or a['time']>=old['time']: dst[a['date']]=a
+
+def backfill_humidity(key, daily, cutoff):
+    # One-time migration of completed days that predate the recent endpoint.
+    # Use exact daily observations, never substitute daypart or aggregate hourly approximations.
+    missing=sorted(daystr(d) for d,a in daily.items() if daystr(d)<=cutoff and ('humLo' not in a or 'humMean' not in a))
+    while missing:
+        start=missing[0]; end=min(missing[-1],start+30*DAY)
+        wanted=[d for d in missing if d<=end]
+        q={'stationId':STATION,'startDate':start.strftime('%Y%m%d'),'endDate':end.strftime('%Y%m%d')}
+        try:
+            rows=fetch(key,'/v2/pws/history/daily',**q).get('observations',[])
+        except FetchError as e:
+            print(f'Recuperação de umidade histórica adiada: {e}')
+            return
+        by_date={}
+        for o in rows:
+            a=compact_day(o)
+            old=by_date.get(a['date'])
+            if old is None or a['time']>=old['time']:by_date[a['date']]=a
+        for d in wanted:
+            dd=d.isoformat(); a=by_date.get(dd)
+            if a is not None:
+                daily[dd].update(humLo=a['humLo'],humMean=a['humMean'])
+        print(f'Umidade histórica: {sum(d.isoformat() in by_date for d in wanted)} de {len(wanted)} dias encontrados.')
+        missing=[d for d in missing if d>end]
 
 def calm_stats(a,hours):
     complete=[h for h in hours.values() if not h['partial'] and h['wind'] is not None]
@@ -165,6 +190,7 @@ def refresh(key):
     archive['through']=yesterday.isoformat();
     # Avoid overwriting historical coverage with a subset returned by the recent endpoint.
     live_days={d:a for d,a in recent_days.items() if d==today.isoformat()};live_hours={d:hs for d,hs in recent_hours.items() if d==today.isoformat()};
+    backfill_humidity(key, ad, cutoff)
     render(archive,live_days,live_hours,forecast,now,current)
     # Stable JSON and atomic writes: no unnecessary daily commits.
     payload=json.dumps(archive,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n'
