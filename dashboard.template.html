@@ -3,14 +3,25 @@
     <div><h1>O tempo na Cayowaá</h1><div class="av-station">ISOPAU402 <span>·</span> São Paulo</div></div>
     <div class="av-snapshot"><span>Consulta: __CAPTURE_DATE__</span><span>__CAPTURE_TIME__ · horário local</span></div>
   </header>
-  <section class="av-section av-timeline">
-    <div class="av-section-heading"><div><h2>Temperatura, chuva e vento</h2><div class="av-period">__PERIOD__</div></div><label class="av-range-select">Período <select id="av-window" class="form-select"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="all">Desde o início</option></select></label></div>
-    <div class="av-legend" aria-label="Legenda da linha do tempo">
-      <span><i class="av-range"></i> Mín.–máx. real</span><span><i class="av-dot"></i> Média</span><span><i class="av-feel"></i> Sensação térmica</span><span><i class="av-fc"></i> Previsão</span><span><i class="av-rain"></i> Chuva (mm)</span><span><i class="av-wind"></i> Rajada e vento médio</span><span><i class="av-calm"></i> Calmaria</span>
+  <section class="av-now" aria-label="Leitura mais recente da estação" data-epoch="__CURRENT_EPOCH__">
+    <div class="av-now-reading">
+      <div class="av-reading"><span class="av-reading-label">Temperatura atual</span><div class="av-reading-value">__CURRENT_TEMP__<span>°C</span></div></div>
+      <div class="av-reading av-reading-feel"><span class="av-reading-label">Sensação térmica</span><div class="av-reading-value">__CURRENT_FEEL__<span>°C</span></div></div>
     </div>
-    <div class="av-chart" id="av-chart"><svg id="av-svg" role="img" aria-label="Temperaturas, chuva e vento, medições históricas e previsões"></svg></div>
+    <div class="av-now-meta"><span>__CURRENT_STAMP__</span><span id="av-freshness" role="status"></span></div>
+  </section>
+  <section class="av-section av-timeline">
+    <div class="av-section-heading"><div><h2>Temperatura, chuva e vento</h2><div class="av-period" id="av-period">__PERIOD__</div></div><label class="av-range-select">Período <select id="av-window" class="form-select"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="all">Desde o início</option></select></label></div>
+    <div class="av-legend" aria-label="Legenda da linha do tempo">
+      <span><i class="av-range"></i> Mín.–máx. medida</span><span><i class="av-dot"></i> Média medida</span><span><i class="av-feel"></i> Sensação térmica</span><span><i class="av-fc"></i> Previsão</span><span><i class="av-rain"></i> Chuva (mm)</span><span><i class="av-wind"></i> Rajada e vento médio</span><span><i class="av-calm"></i> Calmaria</span>
+    </div>
+    <div class="av-chart-shell">
+      <svg id="av-axis" aria-hidden="true"></svg>
+      <div class="av-chart" id="av-chart" tabindex="0" aria-label="Linha do tempo. Deslize horizontalmente para outros dias."><svg id="av-svg" role="img" aria-label="Temperaturas, chuva e vento, medições históricas e previsões"></svg></div>
+    </div>
+    <p class="av-scroll-hint" id="av-scroll-hint" hidden>Deslize para ver outros dias.</p>
     <div class="av-details"><div class="av-detailhead"><label for="av-day">Dados do dia</label><select id="av-day" class="form-select"></select></div><div id="av-detail" aria-live="polite"></div></div>
-    <p class="av-notes">Sensação térmica: índice de calor informado pela estação; traços quando a diferença ≥ 0,5 °C. Chuva: área proporcional ao volume; previsão em contorno. Vento: triângulo = rajada; ponto = média; losango vazio = máximo sustentado previsto. Calmaria: fração de horas completas com vento médio ≤ 2 km/h. * Dia parcial.</p>
+    <p class="av-notes">Sensação térmica: índice de calor da estação, com intervalo em tracejado e média em ponto. A linha é mais discreta quando a diferença é inferior a 0,5 °C. Chuva: área proporcional ao volume; previsão em contorno. Vento: triângulo = rajada, ponto = média, losango vazio = máximo sustentado previsto. Calmaria: fração das horas completas com vento médio ≤ 2 km/h. * Dia parcial.</p>
   </section>
   <section class="av-section av-cycle">
     <div class="av-section-heading"><div><h2>O ciclo diário do calor</h2><div class="av-period">Sensação térmica média horária · °C</div></div></div>
@@ -18,7 +29,7 @@
     <div id="av-cycle-chart"><svg id="av-cycle-svg" role="img" aria-label="Gráfico radial da sensação térmica média horária, meia-noite no topo, horários no sentido horário, escala radial de raiz quadrada, últimos três dias em laranja sequencial."></svg></div>
     <div id="av-cycle-readout" aria-live="polite"></div>
     <p class="av-radial-hint">Toque em uma hora do relógio para comparar os três dias.</p>
-    <p class="av-notes">Hoje e o primeiro dia têm registros parciais. Lacunas não são preenchidas. Escala radial √: o limite inferior é calculado pelo mínimo observado, com margem de 1 °C (arredondado para baixo). Os anéis representam temperaturas em °C em posições não lineares.</p>
+    <p class="av-notes">A curva de hoje termina na última hora disponível; lacunas não são preenchidas. Escala radial √: o limite inferior é calculado pelo mínimo observado, com margem de 1 °C (arredondado para baixo). Os anéis representam temperaturas em °C em posições não lineares.</p>
   </section>
   <footer class="av-footer"><span>Fonte: Weather Underground / The Weather Company.</span><span>Atualização programada a cada 15 minutos (pode haver atrasos). __QUALITY__ A chuva prevista segue períodos de 24 horas da fonte.</span></footer>
 </div>
@@ -84,6 +95,69 @@
 #areia-vermelha-viz .av-radial-hint{font-size:12px;text-align:center;color:var(--muted-foreground);margin:15px 0 0}
 #areia-vermelha-viz .av-footer{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--border);padding-top:15px;margin-top:24px;font-size:12px;line-height:1.55;color:var(--muted-foreground)}
 @media(max-width:470px){#areia-vermelha-viz .av-masthead{align-items:flex-start;padding-top:5px;padding-bottom:16px;gap:8px}#areia-vermelha-viz .av-snapshot{text-align:left;flex-direction:row;gap:7px;flex-wrap:wrap}#areia-vermelha-viz .av-section{padding-top:20px}#areia-vermelha-viz .av-section-heading{margin-bottom:13px}#areia-vermelha-viz .av-legend{gap:7px 12px}#areia-vermelha-viz .av-cycle-legend{gap:8px 11px;justify-content:flex-start}#areia-vermelha-viz .av-hour-number{font-size:20px}}
+
+/* Editorial hierarchy and fixed-axis timeline. */
+#areia-vermelha-viz{--foreground:#202522;--muted-foreground:#626962;--border:#e2e5df;--accent:#fff4e7;--feel:#b9713d;--red:#c4472d;--orange:#e89047;--yellow:#ead36e;--green:#73957c;--blue:#4d91bb}
+#areia-vermelha-viz .av-masthead{border-bottom:0;align-items:flex-end;padding:8px 0 18px}
+#areia-vermelha-viz h1{font-size:clamp(28px,5.5vw,46px);letter-spacing:-.06em;font-weight:550}
+#areia-vermelha-viz .av-station{font-size:12px;letter-spacing:.055em;text-transform:uppercase;margin-top:9px}
+#areia-vermelha-viz .av-snapshot{font-size:11.5px;text-align:right;line-height:1.6}
+#areia-vermelha-viz .av-now{border-top:1px solid var(--border);border-bottom:1px solid #aeb7ad;padding:19px 0 20px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:13px 24px}
+#areia-vermelha-viz .av-now-reading{display:flex;align-items:end;gap:clamp(24px,6vw,62px)}
+#areia-vermelha-viz .av-reading{min-width:0}
+#areia-vermelha-viz .av-reading-label{display:block;font-size:12px;font-weight:500;color:var(--muted-foreground);margin-bottom:4px}
+#areia-vermelha-viz .av-reading-value{font-size:clamp(44px,7vw,69px);font-weight:500;line-height:1.03;letter-spacing:-.075em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#areia-vermelha-viz .av-reading-value span{font-size:.38em;letter-spacing:-.025em;margin-left:4px;font-weight:450}
+#areia-vermelha-viz .av-reading-feel{border-left:1px solid var(--border);padding-left:clamp(18px,4vw,31px)}
+#areia-vermelha-viz .av-reading-feel .av-reading-value{font-size:clamp(34px,5.5vw,53px);color:#b25633;letter-spacing:-.06em}
+#areia-vermelha-viz .av-now-meta{display:flex;flex-direction:column;gap:4px;text-align:right;color:var(--muted-foreground);font-size:12px;font-variant-numeric:tabular-nums}
+#areia-vermelha-viz #av-freshness:empty{display:none}
+#areia-vermelha-viz #av-freshness{color:#9d592c;font-weight:550}
+#areia-vermelha-viz .av-section{padding-top:28px}
+#areia-vermelha-viz h2{font-size:clamp(21px,3.5vw,28px);letter-spacing:-.045em}
+#areia-vermelha-viz .av-legend{gap:8px 15px;color:#555e56;margin-bottom:16px}
+#areia-vermelha-viz .av-feel{border-left:1.5px dashed var(--feel);height:16px;width:3px}
+#areia-vermelha-viz .av-fc{border:1px solid #d9b28f;background:linear-gradient(#f0a773,#f4dca4);opacity:.7}
+#areia-vermelha-viz .av-range{background:linear-gradient(#d95433,#eeb14e,#efe09b)}
+#areia-vermelha-viz .av-chart-shell{display:grid;grid-template-columns:57px minmax(0,1fr);align-items:start}
+#areia-vermelha-viz #av-axis{width:57px;display:block;overflow:visible}
+#areia-vermelha-viz #av-svg{width:auto;max-width:none;overflow:hidden}
+#areia-vermelha-viz .av-chart{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#cdd3c9 transparent}
+#areia-vermelha-viz .av-chart:focus-visible{outline:2px solid var(--feel);outline-offset:2px}
+#areia-vermelha-viz #av-axis text,#areia-vermelha-viz #av-svg text{font-family:inherit;font-size:11.5px;fill:var(--foreground);font-variant-numeric:tabular-nums}
+#areia-vermelha-viz #av-axis .soft,#areia-vermelha-viz #av-svg .soft{fill:var(--muted-foreground)}
+#areia-vermelha-viz #av-svg .axis-phase{font-size:10.5px;letter-spacing:.09em;font-weight:600;fill:#676e66}
+#areia-vermelha-viz #av-svg .date-active{font-weight:650;fill:var(--foreground)}
+#areia-vermelha-viz #av-svg .today-label{font-weight:650;fill:#a74529;font-size:11.5px}
+#areia-vermelha-viz #av-svg .sub-label{font-size:10px;fill:var(--muted-foreground)}
+#areia-vermelha-viz .av-scroll-hint{margin:6px 0 0 57px;font-size:11px;color:var(--muted-foreground)}
+#areia-vermelha-viz .av-scroll-hint[hidden]{display:none}
+#areia-vermelha-viz .av-details{margin-top:18px;padding-top:15px}
+#areia-vermelha-viz .av-detailhead label{font-size:15px;font-weight:600}
+#areia-vermelha-viz #av-detail{column-gap:24px}
+#areia-vermelha-viz .av-data>small:first-child{font-size:12px;font-weight:600;color:var(--foreground);padding-bottom:8px}
+#areia-vermelha-viz .av-data div{padding:9px 0;line-height:1.35}
+#areia-vermelha-viz .av-data b{font-weight:600}
+#areia-vermelha-viz .av-notes{font-size:11.5px;line-height:1.6;color:#687067}
+#areia-vermelha-viz .av-cycle{margin-top:32px;border-top-color:#aeb7ad}
+#areia-vermelha-viz #av-cycle-svg .av-ring-label{fill:#60695f;font-size:11.5px}
+@media(max-width:540px){
+ #areia-vermelha-viz .av-masthead{padding:4px 0 15px;gap:9px;align-items:start}
+ #areia-vermelha-viz .av-snapshot{font-size:11px;text-align:left;flex-direction:row;gap:5px}
+ #areia-vermelha-viz .av-now{padding:15px 0 16px;gap:12px}
+ #areia-vermelha-viz .av-now-reading{width:100%;gap:clamp(14px,6vw,28px)}
+ #areia-vermelha-viz .av-reading-feel{padding-left:clamp(12px,4vw,25px)}
+ #areia-vermelha-viz .av-reading-label{font-size:11.5px}
+ #areia-vermelha-viz .av-now-meta{text-align:left;flex-direction:row;flex-wrap:wrap;gap:4px 10px;font-size:11.5px}
+ #areia-vermelha-viz .av-section{padding-top:22px}
+ #areia-vermelha-viz .av-section-heading{gap:8px;margin-bottom:14px}
+ #areia-vermelha-viz .av-legend{gap:7px 12px;font-size:11px;margin-bottom:12px}
+ #areia-vermelha-viz .av-chart-shell{grid-template-columns:49px minmax(0,1fr)}
+ #areia-vermelha-viz #av-axis{width:49px}
+ #areia-vermelha-viz .av-scroll-hint{margin-left:49px}
+}
+@media(max-width:350px){#areia-vermelha-viz .av-reading-value{font-size:40px}#areia-vermelha-viz .av-reading-feel .av-reading-value{font-size:31px}}
+
 </style>
 <script>
 
@@ -91,46 +165,113 @@
 const root=document.getElementById('areia-vermelha-viz');
 const allData=__DAILY_DATA__; const today="__TODAY__"; const firstDate=allData[0].date;
 let data=[];
-const chart=root.querySelector('#av-chart'), svg=root.querySelector('#av-svg'), sel=root.querySelector('#av-day'), detail=root.querySelector('#av-detail'), windowSel=root.querySelector('#av-window');
-const ns='http://www.w3.org/2000/svg'; let selected=0,todayIndex=0;
+const chart=root.querySelector('#av-chart'), svg=root.querySelector('#av-svg'), axis=root.querySelector('#av-axis'), sel=root.querySelector('#av-day'), detail=root.querySelector('#av-detail'), windowSel=root.querySelector('#av-window');
+const ns='http://www.w3.org/2000/svg'; let selected=0,todayIndex=0,layout=null;
+const nowPanel=root.querySelector('.av-now'), freshness=root.querySelector('#av-freshness');
+function freshnessLabel(){const epoch=Number(nowPanel.dataset.epoch);if(!epoch)return;const age=Math.floor(Date.now()/1000/60-epoch/60);freshness.textContent=age>45?'Leitura com mais de '+(age>=60?Math.floor(age/60)+' h':age+' min')+' de atraso':'';}
+freshnessLabel();setInterval(freshnessLabel,60000);
 function node(tag,attrs={},parent=svg){const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));parent.appendChild(n);return n;}
 function txt(x,y,s,attrs={}){const n=node('text',{x,y,...attrs});n.textContent=s;return n;}
 const format=(v,d=1)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const label=d=>d.slice(8)+'/'+d.slice(5,7);
 const alerts=d=>d===firstDate||d===today||((allData.find(a=>a.date===d)?.obs?.hours??24)<24);
-function setWindow(){const idx=allData.findIndex(d=>d.date===today);const n=windowSel.value==='all'?allData.length:Number(windowSel.value||30);data=allData.slice(Math.max(0,idx-n+1));todayIndex=data.findIndex(d=>d.date===today);selected=Math.max(0,todayIndex);sel.replaceChildren();data.forEach((d,i)=>{let opt=document.createElement('option');opt.value=i;opt.textContent=label(d.date)+'/'+d.date.slice(0,4)+(d.date===today?' · Hoje':d.fc&&!d.obs?' · Previsão':!d.obs&&!d.fc?' · Sem dados':'');sel.appendChild(opt)});}
-const values=allData.flatMap(d=>[d.obs?.lo,d.obs?.hi,d.obs?.feelLo,d.obs?.feelHi,d.fc?.lo,d.fc?.hi]).filter(Number.isFinite);const low=Math.floor(Math.min(...values)/5)*5,high=Math.ceil(Math.max(...values)/5)*5;
+function setWindow(){const idx=allData.findIndex(d=>d.date===today);const n=windowSel.value==='all'?allData.length:Number(windowSel.value||30);data=allData.slice(Math.max(0,idx-n+1));todayIndex=data.findIndex(d=>d.date===today);selected=Math.max(0,todayIndex);sel.replaceChildren();data.forEach((d,i)=>{let opt=document.createElement('option');opt.value=i;opt.textContent=label(d.date)+'/'+d.date.slice(0,4)+(d.date===today?' · Hoje':d.fc&&!d.obs?' · Previsão':!d.obs&&!d.fc?' · Sem dados':'');sel.appendChild(opt)});const dateFmt=v=>new Date(v+'T00:00:00Z').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).replaceAll(' de ',' ');root.querySelector('#av-period').textContent=dateFmt(data[0].date)+' — '+dateFmt(data.at(-1).date);}
+const values=allData.flatMap(d=>[d.obs?.lo,d.obs?.hi,d.obs?.feelLo,d.obs?.feelHi,d.fc?.lo,d.fc?.hi]).filter(Number.isFinite);const low=values.length?Math.floor(Math.min(...values)/5)*5:10,high=Math.max(low+5,values.length?Math.ceil(Math.max(...values)/5)*5:40);
 function details(){const d=data[selected];sel.value=selected;let html='';if(d.obs){const a=d.obs;html+=`<section class="av-data"><small>${alerts(d.date)?'Observado · parcial':'Observado'}${d.date===today?' até '+a.time:''}${a.qc===0?' · QC sinalizado':''}</small><div><span>Temperatura mín. / máx.</span><b>${format(a.lo)}° / ${format(a.hi)}°</b></div><div><span>Média</span><b>${format(a.mean)} °C</b></div><div><span>Sensação mín. / máx.</span><b>${format(a.feelLo)}° / ${format(a.feelHi)}°</b></div><div><span>Sensação média</span><b>${format(a.feelMean)} °C</b></div><div><span>Chuva acumulada</span><b>${format(a.rain,2)} mm</b></div><div><span>Rajada / vento médio</span><b>${format(a.gust)} / ${format(a.windMean)} km/h</b></div><div><span>Calmaria (horas)</span><b>${a.calm} de ${a.hours} (${a.hours?Math.round(100*a.calm/a.hours)+'%':'—'})</b></div></section>`;}
 if(d.fc){const a=d.fc;html+=`<section class="av-data"><small>Previsão · The Weather Company</small><div><span>Temperatura mín. / máx.</span><b>${format(a.lo,0)}° / ${format(a.hi,0)}°</b></div><div><span>Chuva prevista (24 h)</span><b>${format(a.rain,2)} mm</b></div><div><span>Vento sustentado máx.</span><b>${format(a.wind,0)} km/h</b></div><small>Média de temperatura, amplitude da sensação térmica e rajadas não disponíveis no resumo diário de previsão.</small></section>`;}
 detail.innerHTML=html||'<p class="av-notes">Sem observações ou previsão disponíveis para esta data.</p>';}
 function draw(){
- const w=Math.max(300,Math.floor(chart.getBoundingClientRect().width),data.length*15+76);svg.style.width=w+'px'; const h=488; svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
- const L=64,R=12, top=34,bottom=256,rainY=302,rainBottom=330,windTop=349,windBottom=428,calmY=444,ticksY=468,step=(w-L-R)/data.length;
- const xa=i=>L+(i+.5)*step, y=t=>bottom-(t-low)/Math.max(5,high-low)*(bottom-top), split=L+(todayIndex+.5)*step;
- const defs=node('defs');const grad=node('linearGradient',{id:'av-temp-gradient',gradientUnits:'userSpaceOnUse',x1:0,y1:y(high),x2:0,y2:y(low)},defs);[['0%','--red'],['28%','--orange'],['68%','--yellow'],['100%','--green']].forEach(([offset,c])=>node('stop',{offset,'stop-color':`var(${c})`},grad));
- node('rect',{x:split,y:top,width:w-R-split,height:calmY+7-top,fill:'var(--muted)',opacity:.64});
- node('rect',{x:xa(selected)-step/2+1,y:top,width:step-2,height:calmY+7-top,fill:'var(--accent)',opacity:.7});
- for(let t=low;t<=high;t+=5){const py=y(t);node('line',{x1:L,x2:w-R,y1:py,y2:py,stroke:'var(--border)','stroke-width':1});txt(L-8,py+4,`${t}°`,{'text-anchor':'end',class:'soft'});}
- txt(L,16,'Temperatura (°C)',{class:'soft','data-axis':'y','font-size':12});
- if(w>=450){txt(split-8,top-8,'MEDIDO',{class:'section-mark','text-anchor':'end'});txt(split+8,top-8,'PREVISTO',{class:'section-mark'});}
- node('line',{x1:split,x2:split,y1:top,y2:calmY+7,stroke:'var(--muted-foreground)','stroke-dasharray':'4 4','stroke-width':1,opacity:.55});
- node('line',{x1:L,x2:w-R,y1:rainBottom,y2:rainBottom,stroke:'var(--border)'});
- txt(L-8,rainY-1,'Chuva',{'text-anchor':'end',class:'soft'});txt(L-8,rainY+13,'(mm)',{'text-anchor':'end',class:'soft'});
- const rangeWidth=Math.max(3.8,Math.min(15,step*.40)); const heatOffset=Math.max(3.6,Math.min(11,step*.26));
- const maxWind=Math.max(10,Math.ceil(Math.max(...data.flatMap(d=>[d.obs?.gust||0,d.fc?.wind||0]))/10)*10);
- const wy=v=>windBottom-v/maxWind*(windBottom-windTop);
- txt(L,windTop-7,'Vento (km/h)',{class:'soft'});
- Array.from({length:1+Math.round(maxWind/10)},(_,i)=>i*10).forEach(v=>{node('line',{x1:L,x2:w-R,y1:wy(v),y2:wy(v),stroke:'var(--border)',opacity:.7});if(v===0||v===maxWind)txt(L-8,wy(v)+4,String(v),{'text-anchor':'end',class:'soft'});});
- txt(L-8,calmY+4,'Calma',{'text-anchor':'end',class:'soft'});
- function windMark(a,x,forecast=false,compact=false){if(forecast&&!Number.isFinite(a.wind))return;if(!forecast&&(!Number.isFinite(a.gust)||!Number.isFinite(a.windMean)))return;const size=Math.min(4.5,step*.16);if(forecast){const v=wy(a.wind);node('path',{d:`M ${x} ${v-size} L ${x+size} ${v} L ${x} ${v+size} L ${x-size} ${v} Z`,stroke:'var(--muted-foreground)',fill:'var(--background)','stroke-width':1,opacity:.75});return;}const g=wy(a.gust), m=wy(a.windMean);node('line',{x1:x,x2:x,y1:g,y2:m,stroke:'var(--muted-foreground)','stroke-width':1.3,opacity:.65});node('path',{d:`M ${x} ${g-size} L ${x+size} ${g+size} L ${x-size} ${g+size} Z`,fill:'var(--foreground)',opacity:.8});node('circle',{cx:x,cy:m,r:Math.max(1.5,Math.min(3,step*.11)),fill:'var(--foreground)',opacity:.7});const cw=a.hours?step*.72*(a.calm/a.hours):0;if(cw>0)node('line',{x1:x-cw/2,x2:x+cw/2,y1:calmY,y2:calmY,stroke:'var(--green)','stroke-width':3,'stroke-linecap':'round'});else node('line',{x1:x-1,x2:x+1,y1:calmY,y2:calmY,stroke:'var(--muted-foreground)',opacity:.45});}
- const maxRain=Math.max(1,...data.flatMap(d=>[d.obs?.rain||0,d.fc?.rain||0])); const maxR=Math.min(21,step*.46);
- function tempbar(a,x,forecast=false,compact=false){if(!Number.isFinite(a.lo)||!Number.isFinite(a.hi))return;const bw=compact?rangeWidth*.72:rangeWidth;const yy=y(a.hi), bot=y(a.lo);node('rect',{x:x-bw/2,y:yy,width:bw,height:Math.max(1,bot-yy),rx:bw/2,fill:'url(#av-temp-gradient)',opacity:forecast?.40:1});if(!forecast){let diff=Math.max(Math.abs(a.feelLo-a.lo),Math.abs(a.feelHi-a.hi),Math.abs(a.feelMean-a.mean));if([a.feelLo,a.feelHi,a.feelMean,a.mean].every(Number.isFinite)&&diff>=.5){const hx=x+heatOffset+rangeWidth*.38;node('line',{x1:hx,x2:hx,y1:y(a.feelHi),y2:y(a.feelLo),stroke:'var(--orange)','stroke-width':1.35,'stroke-dasharray':'2.5 2.5',opacity:.65});for(const v of [a.feelHi,a.feelLo])node('line',{x1:hx-2,x2:hx+2,y1:y(v),y2:y(v),stroke:'var(--orange)',opacity:.65,'stroke-width':1});node('circle',{cx:hx,cy:y(a.feelMean),r:1.8,fill:'var(--orange)',opacity:.82});}if(Number.isFinite(a.mean))node('circle',{cx:x,cy:y(a.mean),r:Math.min(3.5,bw*.48),fill:'var(--background)',stroke:'var(--foreground)','stroke-width':.8});}}
- function rain(a,x,forecast=false,compact=false){if(!Number.isFinite(a.rain))return;let r=Math.sqrt(Math.max(0,a.rain)/maxRain)*maxR;if(a.rain===0){node('line',{x1:x-2,x2:x+2,y1:rainY,y2:rainY,stroke:'var(--muted-foreground)',opacity:.45});return;}node('circle',{cx:x,cy:rainY,r:r,fill:forecast?'none':'var(--blue)','fill-opacity':.22,stroke:'var(--blue)','stroke-width':1.1,'stroke-opacity':forecast?.8:.55,'stroke-dasharray':forecast?'3 2':'none'});}
- data.forEach((d,i)=>{const x=xa(i), both=!!(d.obs&&d.fc);if(d.fc){const fcX=both?x+step*.20:x;tempbar(d.fc,fcX,true,both);rain(d.fc,fcX,true,both);windMark(d.fc,fcX,true,both);}if(d.obs){const ox=both?x-step*.19:x;tempbar(d.obs,ox,false,both);rain(d.obs,ox,false,both);windMark(d.obs,ox,false,both);}const n=Math.max(1,Math.ceil(40/step));const tick=i===0||i===data.length-1||i===todayIndex||((i%n===0)&&Math.abs(i-todayIndex)>=n&&data.length-1-i>=n&&i>=n);if(tick)txt(x,ticksY,`${label(d.date)}${alerts(d.date)?'*':''}`,{'text-anchor':'middle',class:i===selected?'':'soft'});if(i===todayIndex)txt(x,484,'Hoje',{'text-anchor':'middle',class:'soft'});});
- txt(L,484,'Dia/mês',{'data-axis':'x',class:'soft'});
- const hit=node('rect',{x:L,y:top,width:w-L-R,height:calmY+7-top,fill:'transparent','data-chart-hit':'true'});hit.classList.add('cursor-interaction');const selectAt=e=>{const rect=svg.getBoundingClientRect();const px=(e.clientX-rect.left)*w/rect.width;const idx=Math.max(0,Math.min(data.length-1,Math.floor((px-L)/step))); if(idx!==selected){selected=idx;details();draw();}};hit.addEventListener('click',selectAt);
+ // One slot per ordinary day; today receives one slot for each source.
+ const slots=data.reduce((n,d)=>n+(d.obs&&d.fc?2:1),0);
+ const minStep=data.length>30?34:42;
+ const L=8,R=8,available=Math.max(180,Math.floor(chart.getBoundingClientRect().width));
+ const w=Math.max(available,slots*minStep+L+R),step=(w-L-R)/slots,h=492;
+ const top=35,bottom=245,rainY=291,rainBottom=323,windTop=348,windBottom=413,calmY=438,subY=456,tickY=474,todayY=488;
+ svg.style.width=w+'px';svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
+ const aw=Math.round(axis.getBoundingClientRect().width)||57;
+ axis.setAttribute('viewBox',`0 0 ${aw} ${h}`);axis.setAttribute('height',h);axis.replaceChildren();
+ root.querySelector('#av-scroll-hint').hidden=w<=available+1;
+ const y=t=>bottom-(t-low)/(high-low)*(bottom-top);
+ let cursor=L;
+ const groups=data.map((d,i)=>{const both=!!(d.obs&&d.fc),start=cursor,end=start+step*(both?2:1);cursor=end;return{start,end,center:(start+end)/2,obs:d.obs?start+step/2:null,fc:d.fc?start+step*(both?1.5:.5):null,both};});
+ layout={groups,step,w};
+ const startPrediction=data.findIndex(d=>d.fc);
+ const split=startPrediction>=0?groups[startPrediction].start+(groups[startPrediction].both?step:0):w-R;
+ const defs=node('defs'),grad=node('linearGradient',{id:'av-temp-gradient',gradientUnits:'userSpaceOnUse',x1:0,y1:y(high),x2:0,y2:y(low)},defs);
+ // Fixed absolute-temperature colors, rather than coloring all ranges the same.
+ const stops=[[10,'#7a9ca9'],[15,'#8dafaf'],[20,'#d8d2a1'],[25,'#efd16e'],[30,'#f0ac4d'],[35,'#e87538'],[40,'#ce4829'],[45,'#b93c31'],[50,'#a82e30']];
+ const colorAt=t=>{let a=stops[0],b=stops.at(-1);for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){a=stops[i-1];b=stops[i];break;}}if(t<=a[0])return a[1];if(t>=b[0])return b[1];const c=(s,i)=>parseInt(s.slice(i,i+2),16),f=(t-a[0])/(b[0]-a[0]);return '#'+[1,3,5].map(i=>Math.round(c(a[1],i)+(c(b[1],i)-c(a[1],i))*f).toString(16).padStart(2,'0')).join('');};
+ [high,...stops.map(x=>x[0]).filter(v=>v>low&&v<high).sort((a,b)=>b-a),low].forEach(t=>node('stop',{offset:(high-t)/(high-low),'stop-color':colorAt(t)},grad));
+ const xEnd=w-R;
+ if(split<xEnd)node('rect',{x:split,y:top-6,width:xEnd-split,height:calmY+12-(top-6),fill:'#f5f6f2'});
+ const todayGroup=groups[todayIndex],chosen=groups[selected];
+ if(todayGroup)node('rect',{x:todayGroup.start+1,y:top-6,width:todayGroup.end-todayGroup.start-2,height:calmY+12-(top-6),fill:'#fff6eb',opacity:.85});
+ if(chosen&&selected!==todayIndex)node('rect',{x:chosen.start+1,y:top-6,width:chosen.end-chosen.start-2,height:calmY+12-(top-6),fill:'#f2f5ef',opacity:.85});
+ function atext(x,Y,t,attrs={}){let n=node('text',{x,y:Y,...attrs},axis);n.textContent=t;return n}
+ function grid(Y){node('line',{x1:L,x2:xEnd,y1:Y,y2:Y,stroke:'#e0e4dc','stroke-width':.85})}
+ for(let t=low;t<=high;t+=5){const py=y(t);grid(py);atext(aw-7,py+3.8,`${t}°`,{'text-anchor':'end',class:'soft'});}
+ atext(aw-7,17,'Temp.',{'text-anchor':'end',class:'soft'});atext(aw-7,28,'(°C)',{'text-anchor':'end',class:'soft'});
+ if(split>L)txt(split-10,19,'MEDIÇÕES',{class:'axis-phase','text-anchor':'end'});
+ if(split<xEnd){txt(split+10,19,'PREVISÕES',{class:'axis-phase'});node('line',{x1:split,x2:split,y1:top-6,y2:calmY+12,stroke:'#90978b','stroke-dasharray':'3 3','stroke-width':1,opacity:.8});}
+ // Align plots with the same dates and dedicated source slots.
+ grid(rainBottom);atext(aw-7,rainY-3,'Chuva',{'text-anchor':'end',class:'soft'});atext(aw-7,rainY+10,'(mm)',{'text-anchor':'end',class:'soft'});
+ const maxWind=Math.max(10,Math.ceil(Math.max(0,...allData.flatMap(d=>[d.obs?.gust,d.obs?.windMean,d.fc?.wind]).filter(Number.isFinite))/10)*10),wy=v=>windBottom-v/maxWind*(windBottom-windTop);
+ atext(aw-7,windTop-19,'Vento',{'text-anchor':'end',class:'soft'});atext(aw-7,windTop-7,'(km/h)',{'text-anchor':'end',class:'soft'});
+ const windStep=maxWind>50?20:10;
+ for(let v=0;v<=maxWind;v+=windStep){grid(wy(v));if(v===0||v===maxWind)atext(aw-7,wy(v)+4,String(v),{'text-anchor':'end',class:'soft'});}
+ if(maxWind%windStep!==0){grid(wy(maxWind));atext(aw-7,wy(maxWind)+4,String(maxWind),{'text-anchor':'end',class:'soft'});}
+ atext(aw-7,calmY+4,'Calma',{'text-anchor':'end',class:'soft'});
+ const bw=Math.min(14,step*.27),feelsX=Math.min(10,step*.22),tempShift=Math.min(4.5,step*.10);
+ const maxRain=Math.max(1,...allData.flatMap(d=>[d.obs?.rain,d.fc?.rain]).filter(Number.isFinite)),maxR=Math.min(20,(step-8)/2);
+ function tempbar(a,x,forecast=false,day=''){
+   const realX=forecast?x:x-tempShift;
+   if(Number.isFinite(a.lo)&&Number.isFinite(a.hi)){
+     const yy=y(a.hi),bot=y(a.lo);node('rect',{x:realX-bw/2,y:yy,width:bw,height:Math.max(1,bot-yy),rx:bw/2,fill:'url(#av-temp-gradient)',opacity:forecast?.48:.98,'data-mark':forecast?'forecast-temp':'observed-temp','data-date':day});
+   }
+   if(forecast)return;
+   if(Number.isFinite(a.mean))node('circle',{cx:realX,cy:y(a.mean),r:Math.min(3.2,bw*.43),fill:'#fff',stroke:'#645747','stroke-width':.85});
+   // Apparent temperature has its own lane. Missing means do not suppress valid extrema.
+   const hx=x+feelsX,delta=Math.max(...[[a.feelLo,a.lo],[a.feelHi,a.hi],[a.feelMean,a.mean]].filter(v=>v.every(Number.isFinite)).map(v=>Math.abs(v[0]-v[1])),0);
+   const alpha=delta>=.5?.82:.44, cap=Math.min(2.5,step*.07);
+   if(Number.isFinite(a.feelLo)&&Number.isFinite(a.feelHi)){
+     node('line',{x1:hx,x2:hx,y1:y(a.feelHi),y2:y(a.feelLo),stroke:'var(--feel)','stroke-width':1.45,'stroke-dasharray':delta>=.5?'3 2':'1.5 2.4',opacity:alpha,'data-mark':'feel-range','data-date':day});
+     for(const v of [a.feelHi,a.feelLo])node('line',{x1:hx-cap,x2:hx+cap,y1:y(v),y2:y(v),stroke:'var(--feel)',opacity:alpha,'stroke-width':1.1});
+   }
+   if(Number.isFinite(a.feelMean))node('circle',{cx:hx,cy:y(a.feelMean),r:1.8,fill:'var(--feel)',opacity:Math.min(1,alpha+.15)});
  }
- function scrollToSelected(){const w=parseFloat(svg.style.width)||chart.clientWidth;chart.scrollLeft=Math.max(0,(selected+.5)*(w-76)/data.length+64-chart.clientWidth/2);}
+ function rain(a,x,forecast=false){
+   if(!Number.isFinite(a.rain))return;
+   if(a.rain<=0){node('line',{x1:x-2.5,x2:x+2.5,y1:rainY,y2:rainY,stroke:'#8b948a',opacity:.48});return;}
+   let r=Math.sqrt(a.rain/maxRain)*maxR;
+   node('circle',{cx:x,cy:rainY,r,fill:forecast?'none':'var(--blue)','fill-opacity':.19,stroke:'var(--blue)','stroke-width':1.1,'stroke-opacity':forecast?.90:.58,'stroke-dasharray':forecast?'3 2':'none'});
+ }
+ function windMark(a,x,forecast=false){
+   const size=Math.min(4.25,step*.13);
+   if(forecast){if(!Number.isFinite(a.wind))return;const v=wy(a.wind);node('path',{d:`M ${x} ${v-size} L ${x+size} ${v} L ${x} ${v+size} L ${x-size} ${v} Z`,stroke:'#7b8278',fill:'#fff','stroke-width':1.05,opacity:.9});return;}
+   const g=Number.isFinite(a.gust)?wy(a.gust):null,m=Number.isFinite(a.windMean)?wy(a.windMean):null;
+   if(g!==null&&m!==null)node('line',{x1:x,x2:x,y1:g,y2:m,stroke:'#7d877d','stroke-width':1.2,opacity:.72});
+   if(g!==null)node('path',{d:`M ${x} ${g-size} L ${x+size} ${g+size} L ${x-size} ${g+size} Z`,fill:'#414d43',opacity:.90});
+   if(m!==null)node('circle',{cx:x,cy:m,r:Math.min(2.8,step*.09),fill:'#414d43',opacity:.85});
+   if(a.hours>0){const maxCalm=Math.min(25,step*.65),cw=maxCalm*(a.calm/a.hours);node('line',{x1:x-maxCalm/2,x2:x+maxCalm/2,y1:calmY,y2:calmY,stroke:'#dce5d9','stroke-width':2.5,'stroke-linecap':'round'});if(cw>0)node('line',{x1:x-maxCalm/2,x2:x-maxCalm/2+cw,y1:calmY,y2:calmY,stroke:'#668d73','stroke-width':3,'stroke-linecap':'round'});}
+ }
+ // Date labels are kept clear at dense scales. Always include today and selection.
+ const forced=[todayIndex,selected].filter((v,i,a)=>v>=0&&a.indexOf(v)===i);
+ let labelIds=[...forced];
+ [0,data.length-1].forEach(i=>{if(!labelIds.includes(i)&&labelIds.every(j=>Math.abs(groups[j].center-groups[i].center)>=38))labelIds.push(i);});
+ data.forEach((d,i)=>{if(!labelIds.includes(i)&&labelIds.every(j=>Math.abs(groups[j].center-groups[i].center)>=38))labelIds.push(i);});
+ data.forEach((d,i)=>{
+   const g=groups[i];
+   if(d.fc){tempbar(d.fc,g.fc,true,d.date);rain(d.fc,g.fc,true);windMark(d.fc,g.fc,true);}
+   if(d.obs){tempbar(d.obs,g.obs,false,d.date);rain(d.obs,g.obs,false);windMark(d.obs,g.obs,false);}
+   if(g.both){txt(g.obs,subY,'Med.',{'text-anchor':'middle',class:'sub-label'});txt(g.fc,subY,'Prev.',{'text-anchor':'middle',class:'sub-label'});}
+   if(labelIds.includes(i))txt(g.center,tickY,`${label(d.date)}${d.obs&&alerts(d.date)?'*':''}`,{'text-anchor':'middle',class:i===selected?'date-active':'soft'});
+   if(i===todayIndex)txt(g.center,todayY,'Hoje',{'text-anchor':'middle',class:'today-label'});
+   if(i===selected&&i!==todayIndex)node('line',{x1:g.start+4,x2:g.end-4,y1:tickY+4,y2:tickY+4,stroke:'#b56b43','stroke-width':1.45,opacity:.8});
+ });
+ const hit=node('rect',{x:L,y:top-6,width:xEnd-L,height:tickY+6-(top-6),fill:'transparent','data-chart-hit':'true'});hit.classList.add('cursor-interaction');
+ hit.addEventListener('click',e=>{const rect=svg.getBoundingClientRect(),px=(e.clientX-rect.left)*w/rect.width;const idx=groups.findIndex(g=>px>=g.start&&px<g.end);if(idx>=0&&idx!==selected){selected=idx;details();draw();}});
+ }
+ function scrollToSelected(){if(!layout)return;const g=layout.groups[selected];if(g)chart.scrollLeft=Math.max(0,g.center-chart.clientWidth/2);}
  sel.addEventListener('change',()=>{selected=Number(sel.value);details();draw();scrollToSelected();});
  windowSel.addEventListener('change',()=>{setWindow();details();draw();scrollToSelected();});
  setWindow();details();draw();scrollToSelected();new ResizeObserver(draw).observe(chart);
@@ -191,7 +332,7 @@ function draw(){
    if(active!==null){const a=xy(active,inner),b=xy(active,outer);n('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--muted-foreground)','stroke-dasharray':'3 4','stroke-width':1,opacity:.72});selected.forEach((p,i)=>{if(p){const q=point(p[0],p[1]);n('circle',{cx:q[0],cy:q[1],r:i===2?4.7:3.7,fill:colors[i],stroke:'var(--background)','stroke-width':1.5});}});}
    // The white center is purposeful: one direct reading for today's chosen hour.
    const centerSize=Math.max(22,Math.min(39,inner*.48));
-   text(cx,cy-17,'HOJE',{'text-anchor':'middle',class:'av-center-label'});
+   text(cx,cy-17,'HOJE · MÉDIA',{'text-anchor':'middle',class:'av-center-label'});
    text(cx,cy+centerSize*.55,val?fmt(val[1])+'°':'—',{'text-anchor':'middle',class:'av-center-value',style:`font-size:${centerSize}px`});
    text(cx,cy+centerSize*.55+18,val?(hourLabel(hour)+' · '+(val[3]?'parcial':'média')):'Sem medição',{'text-anchor':'middle',class:'av-center-caption'});
    const hit=n('circle',{cx,cy,r:outer+15,fill:'transparent','data-chart-hit':'true'});hit.classList.add('cursor-interaction');hit.addEventListener('click',e=>{const b=svg.getBoundingClientRect(),dx=(e.clientX-b.left)*w/b.width-cx,dy=(e.clientY-b.top)*h/b.height-cy;if(Math.hypot(dx,dy)<inner*.9)return;const a=(Math.atan2(dx,-dy)+Math.PI*2)%(Math.PI*2);active=Math.min(23,Math.floor(a/(Math.PI*2)*24))+.5;draw();});
