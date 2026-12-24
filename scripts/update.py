@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh AreiaVermelha, archive completed days, generate static GitHub Pages site.
+"""Refresh O tempo na Cayowaá, archive completed days, generate static GitHub Pages site.
 No API key is written to disk, to the generated page, or to logs."""
 from __future__ import annotations
 import datetime as dt
@@ -70,6 +70,14 @@ def calm_stats(a,hours):
 
 def finite(x): return isinstance(x,(int,float)) and math.isfinite(x)
 
+def get_current(j):
+    rows=[o for o in j.get('observations',[]) if isinstance(o.get('metric'),dict)]
+    if not rows: return None
+    o=max(rows,key=lambda o:o.get('epoch') or 0)
+    m=o['metric']
+    return {'temp':m.get('temp'),'feel':m.get('heatIndex'),
+            'stamp':o.get('obsTimeLocal'),'epoch':o.get('epoch'),'qc':o.get('qcStatus',-1)}
+
 def get_forecast(j):
     out={};part=j.get('daypart',[{}])[0];speeds=part.get('windSpeed',[])
     for i,t in enumerate(j.get('validTimeLocal',[])):
@@ -78,7 +86,7 @@ def get_forecast(j):
         out[t[:10]]={'date':t[:10],'lo':idx('calendarDayTemperatureMin'),'hi':idx('calendarDayTemperatureMax'),'rain':idx('qpf'),'wind':max(w) if w else None}
     return out
 
-def render(archive, recent_days, recent_hours, forecast, now):
+def render(archive, recent_days, recent_hours, forecast, now, current=None):
     today=now.date(); dd=today.isoformat(); daily={**archive['daily'],**recent_days}; hourly={**archive['hourly'],**recent_hours}; end=max([today]+[daystr(s) for s in forecast if daystr(s)>=today]);
     data=[]
     for d in dates(START,end):
@@ -96,7 +104,29 @@ def render(archive, recent_days, recent_hours, forecast, now):
     qc=sum(a.get('qc')==0 for k,a in daily.items() if k<dd); total=sum(k<dd for k in daily)
     template=(ROOT/'dashboard.template.html').read_text()
     safe=lambda obj:json.dumps(obj,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+    current=current or {}
+    number=lambda v: f'{v:.1f}'.replace('.',',') if finite(v) else '—'
+    stamp=current.get('stamp')
+    if stamp:
+        # The station provides local time; label it as the measurement, not the fetch.
+        try:
+            measured=dt.datetime.fromisoformat(stamp)
+            current_label=f'Medição em {measured:%d/%m}, às {measured:%Hh%M}'
+        except ValueError:
+            current_label='Horário da medição indisponível'
+    else:
+        current_label='Leitura instantânea indisponível'
+    if current.get('qc')==0: current_label+=' · qualidade sinalizada'
+    epoch=current.get('epoch')
+    current_substitutions={
+        '__CURRENT_TEMP__':number(current.get('temp')),
+        '__CURRENT_FEEL__':number(current.get('feel')),
+        '__CURRENT_STAMP__':current_label,
+        '__CURRENT_EPOCH__':str(int(epoch)) if finite(epoch) else '',
+    }
     substitutions={'__DAILY_DATA__':safe(data),'__HOURLY_DATA__':safe(cycle),'__TODAY__':dd,'__CAPTURE_DATE__':date_label(today),'__CAPTURE_TIME__':now.strftime('%Hh%M'),'__PERIOD__':f'{date_label(START)} — {date_label(end)}','__QUALITY__':f'{qc} de {total} resumos diários encerrados foram sinalizados pelo controle de qualidade e mantidos no gráfico.'}
+    # Backward compatible with the previous version while deploying the two files.
+    if '__CURRENT_' in template:substitutions.update(current_substitutions)
     for k,v in substitutions.items():
         if k not in template:raise FetchError(f'Template sem marcador {k}')
         template=template.replace(k,v)
@@ -114,6 +144,12 @@ def refresh(key):
         end=min(cutoff,cursor+30*DAY); q={'stationId':STATION,'startDate':cursor.strftime('%Y%m%d'),'endDate':end.strftime('%Y%m%d')}
         merge_days(ad, fetch(key,'/v2/pws/history/daily',**q).get('observations',[]));merge_hours(ah,fetch(key,'/v2/pws/history/hourly',**q).get('observations',[]));cursor=end+DAY
     recent_days={};recent_hours={};
+    # Current observation is independent of the daily/hourly averages.
+    current=None
+    try:
+        current=get_current(fetch(key,'/v2/pws/observations/current',stationId=STATION))
+    except FetchError as e:
+        print(f'Leitura instantânea indisponível: {e}')
     merge_days(recent_days,fetch(key,'/v2/pws/dailysummary/7day',stationId=STATION).get('summaries',[]));
     merge_hours(recent_hours,fetch(key,'/v2/pws/observations/hourly/7day',stationId=STATION).get('observations',[]));
     forecast=get_forecast(fetch(key,'/v3/wx/forecast/daily/5day',geocode=GEO,language='pt-BR'))
@@ -129,7 +165,7 @@ def refresh(key):
     archive['through']=yesterday.isoformat();
     # Avoid overwriting historical coverage with a subset returned by the recent endpoint.
     live_days={d:a for d,a in recent_days.items() if d==today.isoformat()};live_hours={d:hs for d,hs in recent_hours.items() if d==today.isoformat()};
-    render(archive,live_days,live_hours,forecast,now)
+    render(archive,live_days,live_hours,forecast,now,current)
     # Stable JSON and atomic writes: no unnecessary daily commits.
     payload=json.dumps(archive,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n'
     if ARCHIVE.read_text()!=payload:
