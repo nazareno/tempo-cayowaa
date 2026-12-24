@@ -1,0 +1,55 @@
+name: Atualizar e publicar AreiaVermelha
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard.template.html'
+      - 'scripts/**'
+      - '.github/workflows/publish.yml'
+concurrency:
+  group: tempo-cayowaa-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Atualizar dados e gerar site
+        env:
+          WU_API_KEY: ${{ secrets.WU_API_KEY }}
+        run: python3 scripts/update.py
+      - name: Preservar histórico no repositório
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/archive.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Atualiza histórico da estação'
+            git push origin HEAD:main
+          fi
+      - name: Preparar página estática
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Publicar GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
