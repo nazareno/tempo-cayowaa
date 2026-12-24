@@ -13,7 +13,11 @@
   <section class="av-section av-timeline">
     <div class="av-section-heading"><div><h2>Temperatura, chuva e vento</h2><div class="av-period" id="av-period">__PERIOD__</div></div><label class="av-range-select">Período <select id="av-window" class="form-select"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="all">Desde o início</option></select></label></div>
     <div class="av-legend" aria-label="Legenda da linha do tempo">
-      <span><i class="av-range"></i> Mín.–máx. medida</span><span><i class="av-dot"></i> Média medida</span><span><i class="av-feel"></i> Sensação térmica</span><span><i class="av-fc"></i> Previsão</span><span><i class="av-rain"></i> Chuva (mm)</span><span><i class="av-wind"></i> Rajada e vento médio</span><span><i class="av-calm"></i> Calmaria</span>
+      <span><i class="av-range"></i> Mín.–máx. medida</span><span><i class="av-dot"></i> Média medida</span><span><i class="av-feel"></i> Sensação térmica</span><span><i class="av-fc"></i> Previsão (inclui hoje)</span><span><i class="av-rain"></i> Chuva (mm)</span><span><i class="av-wind"></i> Rajada e vento médio (km/h)</span><span><i class="av-calm"></i> Calmaria</span>
+    </div>
+    <div class="av-humidity-key" aria-label="Escala de umidade relativa de 0 a 100 por cento">
+      <span>Umidade relativa · mínima e média</span>
+      <div class="av-humidity-scale"><span>0%</span><i></i><span>100%</span></div>
     </div>
     <div class="av-chart-shell">
       <svg id="av-axis" aria-hidden="true"></svg>
@@ -21,7 +25,7 @@
     </div>
     <div class="av-view-controls"><p class="av-scroll-hint" id="av-scroll-hint" aria-live="polite">Visão geral do período.</p><button type="button" id="av-zoom" aria-pressed="false" class="av-view-button">Ampliar gráfico</button></div>
     <div class="av-details"><div class="av-detailhead"><label for="av-day">Dados do dia</label><select id="av-day" class="form-select"></select></div><div id="av-detail" aria-live="polite"></div></div>
-    <p class="av-notes">Sensação térmica: índice de calor da estação, com intervalo em tracejado e média em ponto. A linha é mais discreta quando a diferença é inferior a 0,5 °C. Chuva: área proporcional ao volume; previsão em contorno. Vento: triângulo = rajada, ponto = média, losango vazio = máximo sustentado previsto. Calmaria: fração das horas completas com vento médio ≤ 2 km/h. * Dia parcial.</p>
+    <p class="av-notes">Sensação térmica: índice de calor da estação, com intervalo em tracejado e média em ponto. A linha é mais discreta quando a diferença é inferior a 0,5 °C. Chuva: área proporcional ao volume; previsão em contorno. Vento: triângulo = rajada, ponto = média, losango vazio = máximo sustentado previsto. Calmaria: fração das horas completas com vento médio ≤ 2 km/h. Umidade relativa: duas faixas de cor, mínima acima e média abaixo; tons quentes e claros indicam ar mais seco, tons frios e escuros indicam ar mais úmido. Cinza indica dado indisponível. A previsão diária não fornece mínima e média da umidade. * Dia parcial.</p>
   </section>
   <section class="av-section av-cycle">
     <div class="av-section-heading"><div><h2>O ciclo diário do calor</h2><div class="av-period">Sensação térmica média horária · °C</div></div></div>
@@ -132,6 +136,9 @@
 #areia-vermelha-viz #av-svg .sub-label{font-size:10px;fill:var(--muted-foreground)}
 #areia-vermelha-viz .av-scroll-hint{margin:6px 0 0 57px;font-size:11px;color:var(--muted-foreground)}
 #areia-vermelha-viz .av-scroll-hint[hidden]{display:none}
+#areia-vermelha-viz .av-humidity-key{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px 14px;color:var(--muted-foreground);font-size:11.5px;margin:0 0 6px}
+#areia-vermelha-viz .av-humidity-scale{font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+#areia-vermelha-viz .av-humidity-scale i{display:block;width:104px;height:8px;border-radius:2px;background:linear-gradient(to right,#f3dcaa,#d6c69a,#a9bdab,#609c9e,#1d6577)}
 #areia-vermelha-viz .av-view-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0 0 57px}
 #areia-vermelha-viz .av-view-controls .av-scroll-hint{margin:0;line-height:1.45}
 #areia-vermelha-viz .av-view-button{border:1px solid #dfe2dc;border-radius:6px;background:#fff;color:#414d43;font:600 11px/1.2 system-ui,sans-serif;padding:9px 10px;white-space:nowrap;cursor:pointer}
@@ -184,23 +191,23 @@ const label=d=>d.slice(8)+'/'+d.slice(5,7);
 const alerts=d=>d===firstDate||d===today||((allData.find(a=>a.date===d)?.obs?.hours??24)<24);
 function setWindow(){const idx=allData.findIndex(d=>d.date===today);const n=windowSel.value==='all'?allData.length:Number(windowSel.value||30);data=allData.slice(Math.max(0,idx-n+1));todayIndex=data.findIndex(d=>d.date===today);selected=Math.max(0,todayIndex);sel.replaceChildren();data.forEach((d,i)=>{let opt=document.createElement('option');opt.value=i;opt.textContent=label(d.date)+'/'+d.date.slice(0,4)+(d.date===today?' · Hoje':d.fc&&!d.obs?' · Previsão':!d.obs&&!d.fc?' · Sem dados':'');sel.appendChild(opt)});const dateFmt=v=>new Date(v+'T00:00:00Z').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).replaceAll(' de ',' ');root.querySelector('#av-period').textContent=dateFmt(data[0].date)+' — '+dateFmt(data.at(-1).date);}
 const values=allData.flatMap(d=>[d.obs?.lo,d.obs?.hi,d.obs?.feelLo,d.obs?.feelHi,d.fc?.lo,d.fc?.hi]).filter(Number.isFinite);const low=values.length?Math.floor(Math.min(...values)/5)*5:10,high=Math.max(low+5,values.length?Math.ceil(Math.max(...values)/5)*5:40);
-function details(){const d=data[selected];sel.value=selected;let html='';if(d.obs){const a=d.obs;html+=`<section class="av-data"><small>${alerts(d.date)?'Observado · parcial':'Observado'}${d.date===today?' até '+a.time:''}${a.qc===0?' · QC sinalizado':''}</small><div><span>Temperatura mín. / máx.</span><b>${format(a.lo)}° / ${format(a.hi)}°</b></div><div><span>Média</span><b>${format(a.mean)} °C</b></div><div><span>Sensação mín. / máx.</span><b>${format(a.feelLo)}° / ${format(a.feelHi)}°</b></div><div><span>Sensação média</span><b>${format(a.feelMean)} °C</b></div><div><span>Chuva acumulada</span><b>${format(a.rain,2)} mm</b></div><div><span>Rajada / vento médio</span><b>${format(a.gust)} / ${format(a.windMean)} km/h</b></div><div><span>Calmaria (horas)</span><b>${a.calm} de ${a.hours} (${a.hours?Math.round(100*a.calm/a.hours)+'%':'—'})</b></div></section>`;}
-if(d.fc){const a=d.fc;html+=`<section class="av-data"><small>Previsão · The Weather Company</small><div><span>Temperatura mín. / máx.</span><b>${format(a.lo,0)}° / ${format(a.hi,0)}°</b></div><div><span>Chuva prevista (24 h)</span><b>${format(a.rain,2)} mm</b></div><div><span>Vento sustentado máx.</span><b>${format(a.wind,0)} km/h</b></div><small>Média de temperatura, amplitude da sensação térmica e rajadas não disponíveis no resumo diário de previsão.</small></section>`;}
+function details(){const d=data[selected];sel.value=selected;let html='';if(d.obs){const a=d.obs;html+=`<section class="av-data"><small>${alerts(d.date)?'Observado · parcial':'Observado'}${d.date===today?' até '+a.time:''}${a.qc===0?' · QC sinalizado':''}</small><div><span>Temperatura mín. / máx.</span><b>${format(a.lo)}° / ${format(a.hi)}°</b></div><div><span>Média</span><b>${format(a.mean)} °C</b></div><div><span>Sensação mín. / máx.</span><b>${format(a.feelLo)}° / ${format(a.feelHi)}°</b></div><div><span>Sensação média</span><b>${format(a.feelMean)} °C</b></div><div><span>Umidade mín. / média</span><b>${a.humLo==null?'—':format(a.humLo,0)+'%'} / ${a.humMean==null?'—':format(a.humMean,1)+'%'}</b></div><div><span>Chuva acumulada</span><b>${format(a.rain,2)} mm</b></div><div><span>Rajada / vento médio</span><b>${format(a.gust)} / ${format(a.windMean)} km/h</b></div><div><span>Calmaria (horas)</span><b>${a.calm} de ${a.hours} (${a.hours?Math.round(100*a.calm/a.hours)+'%':'—'})</b></div></section>`;}
+if(d.fc){const a=d.fc;html+=`<section class="av-data"><small>Previsão · The Weather Company</small><div><span>Temperatura mín. / máx.</span><b>${format(a.lo,0)}° / ${format(a.hi,0)}°</b></div><div><span>Chuva prevista (24 h)</span><b>${format(a.rain,2)} mm</b></div><div><span>Vento sustentado máx.</span><b>${format(a.wind,0)} km/h</b></div><small>Média de temperatura, amplitude da sensação térmica, umidade mínima/média e rajadas não disponíveis no resumo diário de previsão.</small></section>`;}
 detail.innerHTML=html||'<p class="av-notes">Sem observações ou previsão disponíveis para esta data.</p>';}
 function draw(){
  // One slot per ordinary day; today receives one slot for each source.
  const slots=data.reduce((n,d)=>n+(d.obs&&d.fc?2:1),0);
  const minStep=zoomed?(data.length>30?34:42):0;
  const L=8,R=8,available=Math.max(180,Math.floor(chart.getBoundingClientRect().width));
- const w=Math.max(available,slots*minStep+L+R),step=(w-L-R)/slots,h=492;
- const top=35,bottom=245,rainY=291,rainBottom=323,windTop=348,windBottom=413,calmY=438,subY=456,tickY=474,todayY=488;
+ const w=Math.max(available,slots*minStep+L+R),step=(w-L-R)/slots,h=386;
+ const top=32,bottom=190,rainY=211,rainBottom=229,windTop=252,windBottom=283,calmY=298,humY=314,humHeight=12,subY=353,tickY=370,todayY=383;
  svg.style.width=w+'px';svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
  const aw=Math.round(axis.getBoundingClientRect().width)||57;
  axis.setAttribute('viewBox',`0 0 ${aw} ${h}`);axis.setAttribute('height',h);axis.replaceChildren();
  const overflowing=w>available+1;
  zoomButton.textContent=zoomed?'Ver período inteiro':'Ampliar gráfico';
  zoomButton.setAttribute('aria-pressed',String(zoomed));
- scrollHint.textContent=overflowing?'Deslize para ver outros dias.':'Período inteiro · toque em um dia.';
+ scrollHint.textContent=overflowing?'Deslize · Hoje: medição | previsão.':'Hoje: medição à esquerda, previsão à direita.';
  chart.setAttribute('aria-label',overflowing?'Linha do tempo. Deslize para ver outros dias.':'Linha do tempo. Todos os dias do período visíveis.');
  const y=t=>bottom-(t-low)/(high-low)*(bottom-top);
  let cursor=L;
@@ -214,27 +221,47 @@ function draw(){
  const colorAt=t=>{let a=stops[0],b=stops.at(-1);for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){a=stops[i-1];b=stops[i];break;}}if(t<=a[0])return a[1];if(t>=b[0])return b[1];const c=(s,i)=>parseInt(s.slice(i,i+2),16),f=(t-a[0])/(b[0]-a[0]);return '#'+[1,3,5].map(i=>Math.round(c(a[1],i)+(c(b[1],i)-c(a[1],i))*f).toString(16).padStart(2,'0')).join('');};
  [high,...stops.map(x=>x[0]).filter(v=>v>low&&v<high).sort((a,b)=>b-a),low].forEach(t=>node('stop',{offset:(high-t)/(high-low),'stop-color':colorAt(t)},grad));
  const xEnd=w-R;
- if(split<xEnd)node('rect',{x:split,y:top-6,width:xEnd-split,height:calmY+12-(top-6),fill:'#f5f6f2'});
+ if(split<xEnd)node('rect',{x:split,y:top-6,width:xEnd-split,height:humY+2*humHeight+4-(top-6),fill:'#f5f6f2'});
  const todayGroup=groups[todayIndex],chosen=groups[selected];
- if(todayGroup)node('rect',{x:todayGroup.start,y:top-6,width:todayGroup.end-todayGroup.start,height:calmY+12-(top-6),fill:'#fff6eb',opacity:.85});
- if(chosen&&selected!==todayIndex)node('rect',{x:chosen.start,y:top-6,width:chosen.end-chosen.start,height:calmY+12-(top-6),fill:'#f2f5ef',opacity:.85});
+ if(todayGroup)node('rect',{x:todayGroup.start,y:top-6,width:todayGroup.end-todayGroup.start,height:humY+2*humHeight+4-(top-6),fill:'#fff6eb',opacity:.85});
+ if(chosen&&selected!==todayIndex)node('rect',{x:chosen.start,y:top-6,width:chosen.end-chosen.start,height:humY+2*humHeight+4-(top-6),fill:'#f2f5ef',opacity:.85});
  function atext(x,Y,t,attrs={}){let n=node('text',{x,y:Y,...attrs},axis);n.textContent=t;return n}
  function grid(Y){node('line',{x1:L,x2:xEnd,y1:Y,y2:Y,stroke:'#e0e4dc','stroke-width':.85})}
  for(let t=low;t<=high;t+=5){const py=y(t);grid(py);atext(aw-7,py+3.8,`${t}°`,{'text-anchor':'end',class:'soft'});}
- atext(aw-7,17,'Temp.',{'text-anchor':'end',class:'soft'});atext(aw-7,28,'(°C)',{'text-anchor':'end',class:'soft'});
+ atext(aw-7,14,'Temp.',{'text-anchor':'end',class:'soft'});atext(aw-7,25,'(°C)',{'text-anchor':'end',class:'soft'});
  if(split-L>=85)txt(split-7,19,'MEDIÇÕES',{class:'axis-phase','text-anchor':'end'});
  else if(split-L>=40)txt(split-4,19,'MED.',{class:'axis-phase','text-anchor':'end'});
- if(split<xEnd){if(xEnd-split>=85)txt(split+7,19,'PREVISÕES',{class:'axis-phase'});else if(xEnd-split>=40)txt(split+4,19,'PREV.',{class:'axis-phase'});node('line',{x1:split,x2:split,y1:top-6,y2:calmY+12,stroke:'#90978b','stroke-dasharray':'3 3','stroke-width':1,opacity:.8});}
+ if(split<xEnd){if(xEnd-split>=85)txt(split+7,19,'PREVISÕES',{class:'axis-phase'});else if(xEnd-split>=40)txt(split+4,19,'PREV.',{class:'axis-phase'});node('line',{x1:split,x2:split,y1:top-6,y2:humY+2*humHeight+4,stroke:'#90978b','stroke-dasharray':'3 3','stroke-width':1,opacity:.8});}
  // Align plots with the same dates and dedicated source slots.
  grid(rainBottom);atext(aw-7,rainY-3,'Chuva',{'text-anchor':'end',class:'soft'});atext(aw-7,rainY+10,'(mm)',{'text-anchor':'end',class:'soft'});
  const maxWind=Math.max(10,Math.ceil(Math.max(0,...allData.flatMap(d=>[d.obs?.gust,d.obs?.windMean,d.fc?.wind]).filter(Number.isFinite))/10)*10),wy=v=>windBottom-v/maxWind*(windBottom-windTop);
- atext(aw-7,windTop-19,'Vento',{'text-anchor':'end',class:'soft'});atext(aw-7,windTop-7,'(km/h)',{'text-anchor':'end',class:'soft'});
+ atext(aw-7,windTop-11,'Vento',{'text-anchor':'end',class:'soft'});
  const windStep=maxWind>50?20:10;
  for(let v=0;v<=maxWind;v+=windStep){grid(wy(v));if(v===0||v===maxWind)atext(aw-7,wy(v)+4,String(v),{'text-anchor':'end',class:'soft'});}
  if(maxWind%windStep!==0){grid(wy(maxWind));atext(aw-7,wy(maxWind)+4,String(maxWind),{'text-anchor':'end',class:'soft'});}
  atext(aw-7,calmY+4,'Calma',{'text-anchor':'end',class:'soft'});
+ atext(aw-7,humY+9,'UR mín.',{'text-anchor':'end',class:'soft'});
+ atext(aw-7,humY+humHeight+11,'UR méd.',{'text-anchor':'end',class:'soft'});
+ const humStops=['#f3dcaa','#d6c69a','#a9bdab','#609c9e','#1d6577'];
+ function humidityColor(v){
+   if(!Number.isFinite(v)||v<0||v>100)return '#e9ebe7';
+   const pos=v/25,idx=Math.min(3,Math.floor(pos)),f=pos-idx,a=humStops[idx],b=humStops[idx+1];
+   const c=(s,i)=>parseInt(s.slice(i,i+2),16);
+   return '#'+[1,3,5].map(i=>Math.round(c(a,i)+(c(b,i)-c(a,i))*f).toString(16).padStart(2,'0')).join('');
+ }
+ function humidity(a,x,day,forecast=false){
+   // Equal-size color cells: only color encodes relative humidity.
+   const width=step*.88;
+   for(const [i,key] of ['humLo','humMean'].entries()){
+     const v=forecast?null:a?.[key];
+     const valid=Number.isFinite(v)&&v>=0&&v<=100;
+     const rect=node('rect',{x:x-width/2,y:humY+i*(humHeight+2),width,height:humHeight,rx:Math.min(1.3,step*.08),fill:humidityColor(v),'data-mark':i===0?'humidity-min':'humidity-mean','data-date':day,'data-source':forecast?'forecast':'observed'});
+     const title=node('title',{},rect);title.textContent=(i===0?'Umidade mínima: ':'Umidade média: ')+(valid?format(v,i===0?0:1)+'%':'indisponível');
+   }
+ }
+
  const bw=Math.min(14,step*.35),feelsX=Math.min(10,step*.24),tempShift=Math.min(4.5,step*.10),markStroke=Math.min(1.45,step*.13);
- const maxRain=Math.max(1,...allData.flatMap(d=>[d.obs?.rain,d.fc?.rain]).filter(Number.isFinite)),maxR=Math.max(.3,Math.min(20,step*.40));
+ const maxRain=Math.max(1,...allData.flatMap(d=>[d.obs?.rain,d.fc?.rain]).filter(Number.isFinite)),maxR=Math.max(.3,Math.min(14,step*.40));
  function tempbar(a,x,forecast=false,day=''){
    const realX=forecast?x:x-tempShift;
    if(Number.isFinite(a.lo)&&Number.isFinite(a.hi)){
@@ -270,13 +297,14 @@ function draw(){
  const labelX=i=>Math.max(22,Math.min(w-22,groups[i].center));
  let labelIds=[];
  const addLabel=i=>{if(i>=0&&!labelIds.includes(i)&&labelIds.every(j=>Math.abs(labelX(j)-labelX(i))>=39))labelIds.push(i);};
- [0,data.length-1,todayIndex,selected].forEach(addLabel);
+ [todayIndex,0,data.length-1,selected].forEach(addLabel);
  data.forEach((d,i)=>addLabel(i));
  data.forEach((d,i)=>{
    const g=groups[i];
-   if(d.fc){tempbar(d.fc,g.fc,true,d.date);rain(d.fc,g.fc,true);windMark(d.fc,g.fc,true);}
-   if(d.obs){tempbar(d.obs,g.obs,false,d.date);rain(d.obs,g.obs,false);windMark(d.obs,g.obs,false);}
+   if(d.fc){tempbar(d.fc,g.fc,true,d.date);rain(d.fc,g.fc,true);windMark(d.fc,g.fc,true);humidity(d.fc,g.fc,d.date,true);}
+   if(d.obs){tempbar(d.obs,g.obs,false,d.date);rain(d.obs,g.obs,false);windMark(d.obs,g.obs,false);humidity(d.obs,g.obs,d.date);}else if(!d.fc){humidity(null,g.center,d.date);}
    if(g.both&&step>=30){txt(g.obs,subY,'Med.',{'text-anchor':'middle',class:'sub-label'});txt(g.fc,subY,'Prev.',{'text-anchor':'middle',class:'sub-label'});}
+   else if(g.both){const a=g.start+Math.min(1,step*.08),b=g.end-Math.min(1,step*.08);node('path',{d:`M ${a} ${subY-3} V ${subY+1} H ${b} V ${subY-3}`,fill:'none',stroke:'#b56b43','stroke-width':.9});}
    if(labelIds.includes(i))txt(labelX(i),tickY,`${label(d.date)}${d.obs&&alerts(d.date)?'*':''}`,{'text-anchor':'middle',class:i===selected?'date-active':'soft'});
    if(i===todayIndex)txt(labelX(i),todayY,'Hoje',{'text-anchor':'middle',class:'today-label'});
    if(i===selected&&i!==todayIndex)node('line',{x1:g.start+Math.min(4,step*.2),x2:g.end-Math.min(4,step*.2),y1:tickY+4,y2:tickY+4,stroke:'#b56b43','stroke-width':1.45,opacity:.8});
