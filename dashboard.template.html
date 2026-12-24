@@ -1,0 +1,203 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AreiaVermelha — estação meteorológica</title><style>html,body{margin:0;background:#fff;color:#232522;font:14px/1.5 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:36px 32px 30px;box-sizing:border-box}.form-select{background:#fff;color:#232522;border:1px solid #dfe2dc;border-radius:6px;padding:7px 10px;font:inherit}.cursor-interaction{cursor:pointer}@media(max-width:480px){main{padding:18px 14px}}</style></head><body><main><div id="areia-vermelha-viz">
+  <header class="av-masthead">
+    <div><h1>AreiaVermelha</h1><div class="av-station">ISOPAU402 <span>·</span> São Paulo</div></div>
+    <div class="av-snapshot"><span>Consulta: __CAPTURE_DATE__</span><span>__CAPTURE_TIME__ · horário local</span></div>
+  </header>
+  <section class="av-section av-timeline">
+    <div class="av-section-heading"><div><h2>Temperatura, chuva e vento</h2><div class="av-period">__PERIOD__</div></div><label class="av-range-select">Período <select id="av-window" class="form-select"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="all">Desde o início</option></select></label></div>
+    <div class="av-legend" aria-label="Legenda da linha do tempo">
+      <span><i class="av-range"></i> Mín.–máx. real</span><span><i class="av-dot"></i> Média</span><span><i class="av-feel"></i> Sensação térmica</span><span><i class="av-fc"></i> Previsão</span><span><i class="av-rain"></i> Chuva (mm)</span><span><i class="av-wind"></i> Rajada e vento médio</span><span><i class="av-calm"></i> Calmaria</span>
+    </div>
+    <div class="av-chart" id="av-chart"><svg id="av-svg" role="img" aria-label="Temperaturas, chuva e vento, medições históricas e previsões"></svg></div>
+    <div class="av-details"><div class="av-detailhead"><label for="av-day">Dados do dia</label><select id="av-day" class="form-select"></select></div><div id="av-detail" aria-live="polite"></div></div>
+    <p class="av-notes">Sensação térmica: índice de calor informado pela estação; traços quando a diferença ≥ 0,5 °C. Chuva: área proporcional ao volume; previsão em contorno. Vento: triângulo = rajada; ponto = média; losango vazio = máximo sustentado previsto. Calmaria: fração de horas completas com vento médio ≤ 2 km/h. * Dia parcial.</p>
+  </section>
+  <section class="av-section av-cycle">
+    <div class="av-section-heading"><div><h2>O ciclo diário do calor</h2><div class="av-period">Sensação térmica média horária · °C</div></div></div>
+    <div class="av-cycle-legend" id="av-cycle-legend" aria-label="Legenda dos dias"></div>
+    <div id="av-cycle-chart"><svg id="av-cycle-svg" role="img" aria-label="Gráfico radial da sensação térmica média horária, meia-noite no topo, horários no sentido horário, escala radial de raiz quadrada, últimos três dias em laranja sequencial."></svg></div>
+    <div id="av-cycle-readout" aria-live="polite"></div>
+    <p class="av-radial-hint">Toque em uma hora do relógio para comparar os três dias.</p>
+    <p class="av-notes">Hoje e o primeiro dia têm registros parciais. Lacunas não são preenchidas. Escala radial √: o limite inferior é calculado pelo mínimo observado, com margem de 1 °C (arredondado para baixo). Os anéis representam temperaturas em °C em posições não lineares.</p>
+  </section>
+  <footer class="av-footer"><span>Fonte: Weather Underground / The Weather Company.</span><span>Atualização programada a cada 15 minutos (pode haver atrasos). __QUALITY__ A chuva prevista segue períodos de 24 horas da fonte.</span></footer>
+</div>
+<style>
+#areia-vermelha-viz{--background:#fff;--foreground:#232522;--muted-foreground:#696e69;--muted:#f5f5f2;--border:#dfe2dc;--accent:#f7eee4;--red:#ce532c;--orange:#e58a3c;--yellow:#e4c46b;--green:#69967d;--blue:#4b91bc;--purple:#9a81b6;--cycle-earlier:#efb78f;--cycle-yesterday:#df8150;--cycle-today:#ba421b;--card:#fff;--card-foreground:#232522;--input:#dfe2dc;--ring:#ba421b;--popover:#fff;--popover-foreground:#232522;color-scheme:light;background:var(--background);color:var(--foreground);width:100%;font-family:"Avenir Next",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.45;box-sizing:border-box}
+#areia-vermelha-viz *{box-sizing:border-box}
+#areia-vermelha-viz h1,#areia-vermelha-viz h2,#areia-vermelha-viz p{margin:0}
+#areia-vermelha-viz .av-masthead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap;padding:11px 0 21px;border-bottom:1px solid var(--foreground)}
+#areia-vermelha-viz h1{font-size:clamp(29px,5.8vw,47px);font-weight:500;line-height:1.06;letter-spacing:-.058em}
+#areia-vermelha-viz .av-station{font-size:12px;letter-spacing:.055em;color:var(--muted-foreground);margin-top:8px}
+#areia-vermelha-viz .av-station span{padding:0 4px}
+#areia-vermelha-viz .av-snapshot{font-size:12px;line-height:1.55;color:var(--muted-foreground);font-variant-numeric:tabular-nums;text-align:right;display:flex;flex-direction:column}
+#areia-vermelha-viz .av-section{padding-top:26px}
+#areia-vermelha-viz .av-section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:18px}
+#areia-vermelha-viz h2{font-size:clamp(20px,3.5vw,27px);font-weight:500;letter-spacing:-.045em;line-height:1.16}
+#areia-vermelha-viz .av-period{color:var(--muted-foreground);font-size:13px;margin-top:6px}
+#areia-vermelha-viz .av-legend,#areia-vermelha-viz .av-cycle-legend{display:flex;flex-wrap:wrap;gap:9px 19px;font-size:12px;color:var(--muted-foreground);margin:0 0 12px}
+#areia-vermelha-viz .av-legend span,#areia-vermelha-viz .av-cycle-legend span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+#areia-vermelha-viz .av-legend i,#areia-vermelha-viz .av-cycle-legend i{display:inline-block;flex-shrink:0}
+#areia-vermelha-viz .av-range{width:8px;height:16px;border-radius:8px;background:linear-gradient(var(--red),var(--orange),var(--yellow))}
+#areia-vermelha-viz .av-dot{width:8px;height:8px;border:1.4px solid var(--foreground);background:var(--background);border-radius:50%}
+#areia-vermelha-viz .av-feel{width:1px;height:16px;border-left:2px dashed var(--orange)}
+#areia-vermelha-viz .av-fc{width:8px;height:16px;border-radius:8px;background:linear-gradient(var(--red),var(--orange),var(--yellow));opacity:.42}
+#areia-vermelha-viz .av-rain{width:13px;height:13px;border-radius:50%;background:color-mix(in srgb,var(--blue) 23%,transparent);border:1px solid var(--blue)}
+#areia-vermelha-viz .av-wind{width:9px;height:12px;background:var(--foreground);clip-path:polygon(50% 0,100% 55%,65% 55%,65% 100%,35% 100%,35% 55%,0 55%)}
+#areia-vermelha-viz .av-calm{width:14px;height:3px;background:var(--green);border-radius:3px}
+#areia-vermelha-viz .av-chart,#areia-vermelha-viz #av-cycle-chart{width:100%;min-width:0} #areia-vermelha-viz .av-chart{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}#areia-vermelha-viz .av-range-select{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--muted-foreground);white-space:nowrap}#areia-vermelha-viz .av-section-heading{flex-wrap:wrap}
+#areia-vermelha-viz #av-svg,#areia-vermelha-viz #av-cycle-svg{width:100%;display:block;overflow:visible}
+#areia-vermelha-viz #av-svg text,#areia-vermelha-viz #av-cycle-svg text{font-size:12px;fill:var(--foreground);font-family:inherit;font-variant-numeric:tabular-nums}
+#areia-vermelha-viz #av-svg .soft{fill:var(--muted-foreground)}
+#areia-vermelha-viz #av-svg .section-mark{font-size:10.5px;letter-spacing:.055em;fill:var(--muted-foreground)}
+#areia-vermelha-viz .av-details{margin-top:17px;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:14px}
+#areia-vermelha-viz .av-detailhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#areia-vermelha-viz .av-detailhead label{font-size:14px;font-weight:500;letter-spacing:-.015em}
+#areia-vermelha-viz .av-detailhead select{width:auto;min-width:144px;color:var(--foreground);background:var(--background)}
+#areia-vermelha-viz #av-detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));column-gap:32px;row-gap:16px}
+#areia-vermelha-viz .av-data{min-width:0;display:flex;flex-direction:column;gap:0}
+#areia-vermelha-viz .av-data>small:first-child{font-size:12px;letter-spacing:.02em;color:var(--muted-foreground);padding-bottom:9px;border-bottom:1px solid var(--border)}
+#areia-vermelha-viz .av-data div{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+#areia-vermelha-viz .av-data b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+#areia-vermelha-viz .av-data small{font-size:12px;color:var(--muted-foreground);margin-top:5px}
+#areia-vermelha-viz .av-notes{font-size:12px;color:var(--muted-foreground);margin-top:14px;line-height:1.55}
+#areia-vermelha-viz .av-cycle{margin-top:29px;border-top:1px solid var(--foreground)}
+#areia-vermelha-viz .av-cycle-legend{justify-content:center;margin:0 0 3px;gap:9px 20px}
+#areia-vermelha-viz .av-cycle-legend i{width:20px;border-radius:2px}
+#areia-vermelha-viz .av-cycle-legend .av-today-legend{color:var(--foreground);font-weight:500}
+#areia-vermelha-viz #av-cycle-chart{max-width:670px;margin:0 auto}
+#areia-vermelha-viz #av-cycle-svg .av-clock-major{font-size:13px;font-weight:500;fill:var(--foreground);letter-spacing:.015em}
+#areia-vermelha-viz #av-cycle-svg .av-clock-minor{font-size:11px;fill:var(--muted-foreground)}
+#areia-vermelha-viz #av-cycle-svg .av-ring-label{font-size:11px;fill:var(--muted-foreground)}
+#areia-vermelha-viz #av-cycle-svg .av-center-label{font-size:11px;font-weight:500;letter-spacing:.09em;fill:var(--muted-foreground)}
+#areia-vermelha-viz #av-cycle-svg .av-center-value{font-weight:500;letter-spacing:-.06em;fill:var(--cycle-today);font-size:inherit}
+#areia-vermelha-viz #av-cycle-svg .av-center-caption{font-size:11px;fill:var(--muted-foreground)}
+#areia-vermelha-viz #av-cycle-readout{max-width:540px;margin:0 auto;padding-top:11px;border-top:1px solid var(--border)}
+#areia-vermelha-viz .av-readout-caption{font-size:12px;text-align:center;color:var(--muted-foreground);margin-bottom:10px}
+#areia-vermelha-viz .av-hour-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+#areia-vermelha-viz .av-hour-value{border-right:1px solid var(--border);padding:3px 6px;min-width:0}
+#areia-vermelha-viz .av-hour-value:last-child{border-right:0}
+#areia-vermelha-viz .av-hour-day{font-size:12px;color:var(--muted-foreground);display:flex;align-items:center;justify-content:center;gap:6px}
+#areia-vermelha-viz .av-hour-day i{width:9px;height:3px;border-radius:2px}
+#areia-vermelha-viz .av-hour-number{font-size:22px;letter-spacing:-.045em;font-weight:500;font-variant-numeric:tabular-nums;margin-top:4px}
+#areia-vermelha-viz .av-hour-today .av-hour-number{color:var(--cycle-today);font-weight:500}
+#areia-vermelha-viz .av-radial-hint{font-size:12px;text-align:center;color:var(--muted-foreground);margin:15px 0 0}
+#areia-vermelha-viz .av-footer{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--border);padding-top:15px;margin-top:24px;font-size:12px;line-height:1.55;color:var(--muted-foreground)}
+@media(max-width:470px){#areia-vermelha-viz .av-masthead{align-items:flex-start;padding-top:5px;padding-bottom:16px;gap:8px}#areia-vermelha-viz .av-snapshot{text-align:left;flex-direction:row;gap:7px;flex-wrap:wrap}#areia-vermelha-viz .av-section{padding-top:20px}#areia-vermelha-viz .av-section-heading{margin-bottom:13px}#areia-vermelha-viz .av-legend{gap:7px 12px}#areia-vermelha-viz .av-cycle-legend{gap:8px 11px;justify-content:flex-start}#areia-vermelha-viz .av-hour-number{font-size:20px}}
+</style>
+<script>
+
+(()=>{
+const root=document.getElementById('areia-vermelha-viz');
+const allData=__DAILY_DATA__; const today="__TODAY__"; const firstDate=allData[0].date;
+let data=[];
+const chart=root.querySelector('#av-chart'), svg=root.querySelector('#av-svg'), sel=root.querySelector('#av-day'), detail=root.querySelector('#av-detail'), windowSel=root.querySelector('#av-window');
+const ns='http://www.w3.org/2000/svg'; let selected=0,todayIndex=0;
+function node(tag,attrs={},parent=svg){const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));parent.appendChild(n);return n;}
+function txt(x,y,s,attrs={}){const n=node('text',{x,y,...attrs});n.textContent=s;return n;}
+const format=(v,d=1)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const label=d=>d.slice(8)+'/'+d.slice(5,7);
+const alerts=d=>d===firstDate||d===today||((allData.find(a=>a.date===d)?.obs?.hours??24)<24);
+function setWindow(){const idx=allData.findIndex(d=>d.date===today);const n=windowSel.value==='all'?allData.length:Number(windowSel.value||30);data=allData.slice(Math.max(0,idx-n+1));todayIndex=data.findIndex(d=>d.date===today);selected=Math.max(0,todayIndex);sel.replaceChildren();data.forEach((d,i)=>{let opt=document.createElement('option');opt.value=i;opt.textContent=label(d.date)+'/'+d.date.slice(0,4)+(d.date===today?' · Hoje':d.fc&&!d.obs?' · Previsão':!d.obs&&!d.fc?' · Sem dados':'');sel.appendChild(opt)});}
+const values=allData.flatMap(d=>[d.obs?.lo,d.obs?.hi,d.obs?.feelLo,d.obs?.feelHi,d.fc?.lo,d.fc?.hi]).filter(Number.isFinite);const low=Math.floor(Math.min(...values)/5)*5,high=Math.ceil(Math.max(...values)/5)*5;
+function details(){const d=data[selected];sel.value=selected;let html='';if(d.obs){const a=d.obs;html+=`<section class="av-data"><small>${alerts(d.date)?'Observado · parcial':'Observado'}${d.date===today?' até '+a.time:''}${a.qc===0?' · QC sinalizado':''}</small><div><span>Temperatura mín. / máx.</span><b>${format(a.lo)}° / ${format(a.hi)}°</b></div><div><span>Média</span><b>${format(a.mean)} °C</b></div><div><span>Sensação mín. / máx.</span><b>${format(a.feelLo)}° / ${format(a.feelHi)}°</b></div><div><span>Sensação média</span><b>${format(a.feelMean)} °C</b></div><div><span>Chuva acumulada</span><b>${format(a.rain,2)} mm</b></div><div><span>Rajada / vento médio</span><b>${format(a.gust)} / ${format(a.windMean)} km/h</b></div><div><span>Calmaria (horas)</span><b>${a.calm} de ${a.hours} (${a.hours?Math.round(100*a.calm/a.hours)+'%':'—'})</b></div></section>`;}
+if(d.fc){const a=d.fc;html+=`<section class="av-data"><small>Previsão · The Weather Company</small><div><span>Temperatura mín. / máx.</span><b>${format(a.lo,0)}° / ${format(a.hi,0)}°</b></div><div><span>Chuva prevista (24 h)</span><b>${format(a.rain,2)} mm</b></div><div><span>Vento sustentado máx.</span><b>${format(a.wind,0)} km/h</b></div><small>Média de temperatura, amplitude da sensação térmica e rajadas não disponíveis no resumo diário de previsão.</small></section>`;}
+detail.innerHTML=html||'<p class="av-notes">Sem observações ou previsão disponíveis para esta data.</p>';}
+function draw(){
+ const w=Math.max(300,Math.floor(chart.getBoundingClientRect().width),data.length*15+76);svg.style.width=w+'px'; const h=488; svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
+ const L=64,R=12, top=34,bottom=256,rainY=302,rainBottom=330,windTop=349,windBottom=428,calmY=444,ticksY=468,step=(w-L-R)/data.length;
+ const xa=i=>L+(i+.5)*step, y=t=>bottom-(t-low)/Math.max(5,high-low)*(bottom-top), split=L+(todayIndex+.5)*step;
+ const defs=node('defs');const grad=node('linearGradient',{id:'av-temp-gradient',gradientUnits:'userSpaceOnUse',x1:0,y1:y(high),x2:0,y2:y(low)},defs);[['0%','--red'],['28%','--orange'],['68%','--yellow'],['100%','--green']].forEach(([offset,c])=>node('stop',{offset,'stop-color':`var(${c})`},grad));
+ node('rect',{x:split,y:top,width:w-R-split,height:calmY+7-top,fill:'var(--muted)',opacity:.64});
+ node('rect',{x:xa(selected)-step/2+1,y:top,width:step-2,height:calmY+7-top,fill:'var(--accent)',opacity:.7});
+ for(let t=low;t<=high;t+=5){const py=y(t);node('line',{x1:L,x2:w-R,y1:py,y2:py,stroke:'var(--border)','stroke-width':1});txt(L-8,py+4,`${t}°`,{'text-anchor':'end',class:'soft'});}
+ txt(L,16,'Temperatura (°C)',{class:'soft','data-axis':'y','font-size':12});
+ if(w>=450){txt(split-8,top-8,'MEDIDO',{class:'section-mark','text-anchor':'end'});txt(split+8,top-8,'PREVISTO',{class:'section-mark'});}
+ node('line',{x1:split,x2:split,y1:top,y2:calmY+7,stroke:'var(--muted-foreground)','stroke-dasharray':'4 4','stroke-width':1,opacity:.55});
+ node('line',{x1:L,x2:w-R,y1:rainBottom,y2:rainBottom,stroke:'var(--border)'});
+ txt(L-8,rainY-1,'Chuva',{'text-anchor':'end',class:'soft'});txt(L-8,rainY+13,'(mm)',{'text-anchor':'end',class:'soft'});
+ const rangeWidth=Math.max(3.8,Math.min(15,step*.40)); const heatOffset=Math.max(3.6,Math.min(11,step*.26));
+ const maxWind=Math.max(10,Math.ceil(Math.max(...data.flatMap(d=>[d.obs?.gust||0,d.fc?.wind||0]))/10)*10);
+ const wy=v=>windBottom-v/maxWind*(windBottom-windTop);
+ txt(L,windTop-7,'Vento (km/h)',{class:'soft'});
+ Array.from({length:1+Math.round(maxWind/10)},(_,i)=>i*10).forEach(v=>{node('line',{x1:L,x2:w-R,y1:wy(v),y2:wy(v),stroke:'var(--border)',opacity:.7});if(v===0||v===maxWind)txt(L-8,wy(v)+4,String(v),{'text-anchor':'end',class:'soft'});});
+ txt(L-8,calmY+4,'Calma',{'text-anchor':'end',class:'soft'});
+ function windMark(a,x,forecast=false,compact=false){if(forecast&&!Number.isFinite(a.wind))return;if(!forecast&&(!Number.isFinite(a.gust)||!Number.isFinite(a.windMean)))return;const size=Math.min(4.5,step*.16);if(forecast){const v=wy(a.wind);node('path',{d:`M ${x} ${v-size} L ${x+size} ${v} L ${x} ${v+size} L ${x-size} ${v} Z`,stroke:'var(--muted-foreground)',fill:'var(--background)','stroke-width':1,opacity:.75});return;}const g=wy(a.gust), m=wy(a.windMean);node('line',{x1:x,x2:x,y1:g,y2:m,stroke:'var(--muted-foreground)','stroke-width':1.3,opacity:.65});node('path',{d:`M ${x} ${g-size} L ${x+size} ${g+size} L ${x-size} ${g+size} Z`,fill:'var(--foreground)',opacity:.8});node('circle',{cx:x,cy:m,r:Math.max(1.5,Math.min(3,step*.11)),fill:'var(--foreground)',opacity:.7});const cw=a.hours?step*.72*(a.calm/a.hours):0;if(cw>0)node('line',{x1:x-cw/2,x2:x+cw/2,y1:calmY,y2:calmY,stroke:'var(--green)','stroke-width':3,'stroke-linecap':'round'});else node('line',{x1:x-1,x2:x+1,y1:calmY,y2:calmY,stroke:'var(--muted-foreground)',opacity:.45});}
+ const maxRain=Math.max(1,...data.flatMap(d=>[d.obs?.rain||0,d.fc?.rain||0])); const maxR=Math.min(21,step*.46);
+ function tempbar(a,x,forecast=false,compact=false){if(!Number.isFinite(a.lo)||!Number.isFinite(a.hi))return;const bw=compact?rangeWidth*.72:rangeWidth;const yy=y(a.hi), bot=y(a.lo);node('rect',{x:x-bw/2,y:yy,width:bw,height:Math.max(1,bot-yy),rx:bw/2,fill:'url(#av-temp-gradient)',opacity:forecast?.40:1});if(!forecast){let diff=Math.max(Math.abs(a.feelLo-a.lo),Math.abs(a.feelHi-a.hi),Math.abs(a.feelMean-a.mean));if([a.feelLo,a.feelHi,a.feelMean,a.mean].every(Number.isFinite)&&diff>=.5){const hx=x+heatOffset+rangeWidth*.38;node('line',{x1:hx,x2:hx,y1:y(a.feelHi),y2:y(a.feelLo),stroke:'var(--orange)','stroke-width':1.35,'stroke-dasharray':'2.5 2.5',opacity:.65});for(const v of [a.feelHi,a.feelLo])node('line',{x1:hx-2,x2:hx+2,y1:y(v),y2:y(v),stroke:'var(--orange)',opacity:.65,'stroke-width':1});node('circle',{cx:hx,cy:y(a.feelMean),r:1.8,fill:'var(--orange)',opacity:.82});}if(Number.isFinite(a.mean))node('circle',{cx:x,cy:y(a.mean),r:Math.min(3.5,bw*.48),fill:'var(--background)',stroke:'var(--foreground)','stroke-width':.8});}}
+ function rain(a,x,forecast=false,compact=false){if(!Number.isFinite(a.rain))return;let r=Math.sqrt(Math.max(0,a.rain)/maxRain)*maxR;if(a.rain===0){node('line',{x1:x-2,x2:x+2,y1:rainY,y2:rainY,stroke:'var(--muted-foreground)',opacity:.45});return;}node('circle',{cx:x,cy:rainY,r:r,fill:forecast?'none':'var(--blue)','fill-opacity':.22,stroke:'var(--blue)','stroke-width':1.1,'stroke-opacity':forecast?.8:.55,'stroke-dasharray':forecast?'3 2':'none'});}
+ data.forEach((d,i)=>{const x=xa(i), both=!!(d.obs&&d.fc);if(d.fc){const fcX=both?x+step*.20:x;tempbar(d.fc,fcX,true,both);rain(d.fc,fcX,true,both);windMark(d.fc,fcX,true,both);}if(d.obs){const ox=both?x-step*.19:x;tempbar(d.obs,ox,false,both);rain(d.obs,ox,false,both);windMark(d.obs,ox,false,both);}const n=Math.max(1,Math.ceil(40/step));const tick=i===0||i===data.length-1||i===todayIndex||((i%n===0)&&Math.abs(i-todayIndex)>=n&&data.length-1-i>=n&&i>=n);if(tick)txt(x,ticksY,`${label(d.date)}${alerts(d.date)?'*':''}`,{'text-anchor':'middle',class:i===selected?'':'soft'});if(i===todayIndex)txt(x,484,'Hoje',{'text-anchor':'middle',class:'soft'});});
+ txt(L,484,'Dia/mês',{'data-axis':'x',class:'soft'});
+ const hit=node('rect',{x:L,y:top,width:w-L-R,height:calmY+7-top,fill:'transparent','data-chart-hit':'true'});hit.classList.add('cursor-interaction');const selectAt=e=>{const rect=svg.getBoundingClientRect();const px=(e.clientX-rect.left)*w/rect.width;const idx=Math.max(0,Math.min(data.length-1,Math.floor((px-L)/step))); if(idx!==selected){selected=idx;details();draw();}};hit.addEventListener('click',selectAt);
+ }
+ function scrollToSelected(){const w=parseFloat(svg.style.width)||chart.clientWidth;chart.scrollLeft=Math.max(0,(selected+.5)*(w-76)/data.length+64-chart.clientWidth/2);}
+ sel.addEventListener('change',()=>{selected=Number(sel.value);details();draw();scrollToSelected();});
+ windowSel.addEventListener('change',()=>{setWindow();details();draw();scrollToSelected();});
+ setWindow();details();draw();scrollToSelected();new ResizeObserver(draw).observe(chart);
+})();
+
+
+(()=>{
+ const root=document.getElementById('areia-vermelha-viz'), chart=root.querySelector('#av-cycle-chart'), svg=root.querySelector('#av-cycle-svg'), legend=root.querySelector('#av-cycle-legend'), info=root.querySelector('#av-cycle-readout');
+ const data=__HOURLY_DATA__; const recent=data.slice(-3), old=data.slice(0,-3);
+ const colors=['var(--cycle-earlier)','var(--cycle-yesterday)','var(--cycle-today)'];
+ const ns='http://www.w3.org/2000/svg'; let active=null;
+ const widths=[1.65,2.2,3.8];
+ const today=recent.at(-1), last=today.points.at(-1), lastHour=last?Math.floor(last[0]):0;
+ legend.innerHTML='<span><i style="background:var(--muted-foreground);opacity:.32;height:1px"></i> Dias anteriores</span>'+recent.map((d,i)=>`<span${i===2?' class="av-today-legend"':''}><i style="background:${colors[i]};height:${widths[i]}px"></i> ${d.date.slice(8)}/${d.date.slice(5,7)}${i===2?' · Hoje':''}</span>`).join('');
+ function n(tag,attrs={},parent=svg){let el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));parent.appendChild(el);return el;}
+ function text(x,y,t,attrs={}){let el=n('text',{x,y,...attrs});el.textContent=t;return el;}
+ const values=data.flatMap(d=>d.points.map(p=>p[1])), observedMin=Math.min(...values), observedMax=Math.max(...values);
+ const min=Math.floor(observedMin-1),max=Math.ceil((observedMax+.5)/5)*5;
+ const ringTicks=[min];for(let t=Math.ceil(min/5)*5;t<max;t+=5){if(t>min)ringTicks.push(t);}if(max>min)ringTicks.push(max);
+ const fmt=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+ const angle=t=>t/24*Math.PI*2;
+ const hourLabel=t=>String(t).padStart(2,'0')+'h';
+ function comparison(hour){
+   const selected=recent.map(d=>d.points.find(a=>Math.floor(a[0])===hour));
+   const caption=`${hourLabel(hour)}–${hourLabel(hour+1)} · médias horárias${selected[2]?.[3]?' · hoje, parcial':''}`;
+   info.innerHTML=`<div class="av-readout-caption">${caption}</div><div class="av-hour-values">${recent.map((d,i)=>`<div class="av-hour-value${i===2?' av-hour-today':''}"><div class="av-hour-day"><i style="background:${colors[i]}"></i>${i===2?'Hoje':d.date.slice(8)+'/'+d.date.slice(5,7)}</div><div class="av-hour-number">${selected[i]?fmt(selected[i][1])+'°':'—'}</div></div>`).join('')}</div>`;
+   return selected;
+ }
+ function draw(){
+   const w=Math.max(276,Math.floor(chart.getBoundingClientRect().width)), size=Math.min(w,608), h=size+12,cx=w/2,cy=h/2,outer=size/2-39,inner=outer*.43;
+   svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
+   const radius=v=>Math.sqrt(inner*inner+(outer*outer-inner*inner)*(v-min)/(max-min));
+   const xy=(t,r)=>[cx+r*Math.sin(angle(t)),cy-r*Math.cos(angle(t))];
+   const point=(t,v)=>xy(t,radius(v));
+   // Radius is square-root scaled: equal temperature increments correspond to equal annular areas. The inner ring is the data-derived lower bound.
+   for(const v of ringTicks){n('circle',{cx,cy,r:radius(v),fill:'none',stroke:'var(--border)','stroke-width':v===min||v===max?1:.7,opacity:v===min||v===max?1:.85});}
+   // A restrained compass rose: small hour ticks, major rays every six hours.
+   for(let t=0;t<24;t++){
+      const major=t%6===0, medium=t%3===0,a=xy(t,outer+3),b=xy(t,outer+(major?11:medium?8:5));
+      n('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:major?'var(--muted-foreground)':'var(--border)','stroke-width':major?1.15:1,opacity:major?.65:1});
+      if(major){let x=xy(t,inner),y=xy(t,outer);n('line',{x1:x[0],y1:x[1],x2:y[0],y2:y[1],stroke:'var(--border)','stroke-width':.8,opacity:.8});}
+   }
+   const hours=w<325?[0,6,12,18]:[0,3,6,9,12,15,18,21];
+   hours.forEach(t=>{const q=xy(t,outer+22);text(q[0],q[1]+4,hourLabel(t),{'text-anchor':'middle',class:t%6===0?'av-clock-major':'av-clock-minor'});});
+   // Linear interpolation in polar coordinates avoids angular chords and does not invent missing observations.
+   function path(day,color,opacity,width,emphasize=false){let prev=null,d='';for(const p of day.points){if(prev!==null&&p[0]-prev[0]<1.6){const steps=Math.max(2,Math.ceil((p[0]-prev[0])*(emphasize?8:3)));for(let j=1;j<=steps;j++){const f=j/steps,q=point(prev[0]+(p[0]-prev[0])*f,prev[1]+(p[1]-prev[1])*f);d+=' L '+q[0]+' '+q[1];}}else{const q=point(p[0],p[1]);d+=' M '+q[0]+' '+q[1];}prev=p;}
+     n('path',{d,fill:'none',stroke:color,'stroke-opacity':opacity,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round'});
+     if(emphasize&&day.points.length){const z=day.points.at(-1),q=point(z[0],z[1]);n('circle',{cx:q[0],cy:q[1],r:5.1,fill:color,stroke:'var(--background)','stroke-width':2.3});}
+   }
+   old.forEach(d=>path(d,'var(--muted-foreground)',Math.min(.23,6/Math.max(1,old.length)),1.05));recent.forEach((d,i)=>path(d,colors[i],1,widths[i],i===2));
+   // Place temperature annotations on the midnight seam, where full days are deliberately not joined.
+   const tempTicks=[min,max];
+   const candidates=ringTicks.filter(v=>v!==min&&v!==max).sort((a,b)=>(a%10!==0)-(b%10!==0)||a-b);
+   for(const v of candidates){if(tempTicks.every(t=>Math.abs(radius(t)-radius(v))>=15))tempTicks.push(v);}
+   tempTicks.sort((a,b)=>a-b);
+   [...new Set(tempTicks.filter(v=>v<=max))].forEach(v=>{const q=xy(0,radius(v));text(q[0],q[1]+3.5,v+'°',{'text-anchor':'middle',class:'av-ring-label',stroke:'var(--background)','stroke-width':4,'stroke-linejoin':'round','paint-order':'stroke fill'});});
+   const hour=active===null?lastHour:Math.floor(active), selected=comparison(hour), val=selected[2];
+   if(active!==null){const a=xy(active,inner),b=xy(active,outer);n('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--muted-foreground)','stroke-dasharray':'3 4','stroke-width':1,opacity:.72});selected.forEach((p,i)=>{if(p){const q=point(p[0],p[1]);n('circle',{cx:q[0],cy:q[1],r:i===2?4.7:3.7,fill:colors[i],stroke:'var(--background)','stroke-width':1.5});}});}
+   // The white center is purposeful: one direct reading for today's chosen hour.
+   const centerSize=Math.max(22,Math.min(39,inner*.48));
+   text(cx,cy-17,'HOJE',{'text-anchor':'middle',class:'av-center-label'});
+   text(cx,cy+centerSize*.55,val?fmt(val[1])+'°':'—',{'text-anchor':'middle',class:'av-center-value',style:`font-size:${centerSize}px`});
+   text(cx,cy+centerSize*.55+18,val?(hourLabel(hour)+' · '+(val[3]?'parcial':'média')):'Sem medição',{'text-anchor':'middle',class:'av-center-caption'});
+   const hit=n('circle',{cx,cy,r:outer+15,fill:'transparent','data-chart-hit':'true'});hit.classList.add('cursor-interaction');hit.addEventListener('click',e=>{const b=svg.getBoundingClientRect(),dx=(e.clientX-b.left)*w/b.width-cx,dy=(e.clientY-b.top)*h/b.height-cy;if(Math.hypot(dx,dy)<inner*.9)return;const a=(Math.atan2(dx,-dy)+Math.PI*2)%(Math.PI*2);active=Math.min(23,Math.floor(a/(Math.PI*2)*24))+.5;draw();});
+ }
+ draw();new ResizeObserver(draw).observe(chart);
+})();
+
+</script>
+</main></body></html>
