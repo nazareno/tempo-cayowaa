@@ -25,7 +25,7 @@
     </div>
     <div class="av-view-controls"><p class="av-scroll-hint" id="av-scroll-hint" aria-live="polite">Visão geral do período.</p><button type="button" id="av-zoom" aria-pressed="false" class="av-view-button">Ampliar gráfico</button></div>
     <div class="av-details"><div class="av-detailhead"><label for="av-day">Dados do dia</label><select id="av-day" class="form-select"></select></div><div id="av-detail" aria-live="polite"></div></div>
-    <p class="av-notes">Sensação térmica: índice de calor da estação, com intervalo em tracejado e média em ponto. A linha é mais discreta quando a diferença é inferior a 0,5 °C. Chuva: área proporcional ao volume; previsão em contorno. Vento: triângulo = rajada, ponto = média, losango vazio = máximo sustentado previsto. Calmaria: fração das horas completas com vento médio ≤ 2 km/h. Umidade relativa: duas faixas de cor, mínima acima e média abaixo; tons quentes e claros indicam ar mais seco, tons frios e escuros indicam ar mais úmido. Cinza indica dado indisponível. A previsão diária não fornece mínima e média da umidade. * Dia parcial.</p>
+    <p class="av-notes">Sensação térmica: índice de calor da estação, com intervalo em tracejado e média em ponto. A linha é mais discreta quando a diferença é inferior a 0,5 °C. Chuva: área proporcional ao volume; previsão em contorno. Vento: escala crescente para baixo; seta para baixo = rajada, ponto = média, losango vazio = máximo sustentado previsto. Calmaria: fração das horas completas com vento médio ≤ 2 km/h. Umidade relativa: duas faixas de cor, mínima acima e média abaixo; tons quentes e claros indicam ar mais seco, tons frios e escuros indicam ar mais úmido. Cinza indica dado indisponível. A previsão diária não fornece mínima e média da umidade. * Dia parcial.</p>
   </section>
   <section class="av-section av-cycle">
     <div class="av-section-heading"><div><h2>O ciclo diário do calor</h2><div class="av-period">Sensação térmica média horária · °C</div></div></div>
@@ -58,7 +58,7 @@
 #areia-vermelha-viz .av-feel{width:1px;height:16px;border-left:2px dashed var(--orange)}
 #areia-vermelha-viz .av-fc{width:8px;height:16px;border-radius:8px;background:linear-gradient(var(--red),var(--orange),var(--yellow));opacity:.42}
 #areia-vermelha-viz .av-rain{width:13px;height:13px;border-radius:50%;background:color-mix(in srgb,var(--blue) 23%,transparent);border:1px solid var(--blue)}
-#areia-vermelha-viz .av-wind{width:9px;height:12px;background:var(--foreground);clip-path:polygon(50% 0,100% 55%,65% 55%,65% 100%,35% 100%,35% 55%,0 55%)}
+#areia-vermelha-viz .av-wind{width:9px;height:12px;background:var(--foreground);clip-path:polygon(35% 0,65% 0,65% 45%,100% 45%,50% 100%,0 45%,35% 45%)}
 #areia-vermelha-viz .av-calm{width:14px;height:3px;background:var(--green);border-radius:3px}
 #areia-vermelha-viz .av-chart,#areia-vermelha-viz #av-cycle-chart{width:100%;min-width:0} #areia-vermelha-viz .av-chart{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}#areia-vermelha-viz .av-range-select{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--muted-foreground);white-space:nowrap}#areia-vermelha-viz .av-section-heading{flex-wrap:wrap}
 #areia-vermelha-viz #av-svg,#areia-vermelha-viz #av-cycle-svg{width:100%;display:block;overflow:visible}
@@ -200,7 +200,7 @@ function draw(){
  const minStep=zoomed?(data.length>30?34:42):0;
  const L=8,R=8,available=Math.max(180,Math.floor(chart.getBoundingClientRect().width));
  const w=Math.max(available,slots*minStep+L+R),step=(w-L-R)/slots,h=386;
- const top=32,bottom=190,rainY=211,rainBottom=229,windTop=252,windBottom=283,calmY=298,humY=314,humHeight=12,subY=353,tickY=370,todayY=383;
+ const top=32,bottom=190,rainY=211,rainBottom=229,windTop=296,windBottom=333,calmY=272,humY=237,humHeight=12,subY=353,tickY=370,todayY=383;
  svg.style.width=w+'px';svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
  const aw=Math.round(axis.getBoundingClientRect().width)||57;
  axis.setAttribute('viewBox',`0 0 ${aw} ${h}`);axis.setAttribute('height',h);axis.replaceChildren();
@@ -221,21 +221,21 @@ function draw(){
  const colorAt=t=>{let a=stops[0],b=stops.at(-1);for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){a=stops[i-1];b=stops[i];break;}}if(t<=a[0])return a[1];if(t>=b[0])return b[1];const c=(s,i)=>parseInt(s.slice(i,i+2),16),f=(t-a[0])/(b[0]-a[0]);return '#'+[1,3,5].map(i=>Math.round(c(a[1],i)+(c(b[1],i)-c(a[1],i))*f).toString(16).padStart(2,'0')).join('');};
  [high,...stops.map(x=>x[0]).filter(v=>v>low&&v<high).sort((a,b)=>b-a),low].forEach(t=>node('stop',{offset:(high-t)/(high-low),'stop-color':colorAt(t)},grad));
  const xEnd=w-R;
- if(split<xEnd)node('rect',{x:split,y:top-6,width:xEnd-split,height:humY+2*humHeight+4-(top-6),fill:'#f5f6f2'});
+ if(split<xEnd)node('rect',{x:split,y:top-6,width:xEnd-split,height:windBottom+8-(top-6),fill:'#f5f6f2'});
  const todayGroup=groups[todayIndex],chosen=groups[selected];
- if(todayGroup)node('rect',{x:todayGroup.start,y:top-6,width:todayGroup.end-todayGroup.start,height:humY+2*humHeight+4-(top-6),fill:'#fff6eb',opacity:.85});
- if(chosen&&selected!==todayIndex)node('rect',{x:chosen.start,y:top-6,width:chosen.end-chosen.start,height:humY+2*humHeight+4-(top-6),fill:'#f2f5ef',opacity:.85});
+ if(todayGroup)node('rect',{x:todayGroup.start,y:top-6,width:todayGroup.end-todayGroup.start,height:windBottom+8-(top-6),fill:'#fff6eb',opacity:.85});
+ if(chosen&&selected!==todayIndex)node('rect',{x:chosen.start,y:top-6,width:chosen.end-chosen.start,height:windBottom+8-(top-6),fill:'#f2f5ef',opacity:.85});
  function atext(x,Y,t,attrs={}){let n=node('text',{x,y:Y,...attrs},axis);n.textContent=t;return n}
  function grid(Y){node('line',{x1:L,x2:xEnd,y1:Y,y2:Y,stroke:'#e0e4dc','stroke-width':.85})}
  for(let t=low;t<=high;t+=5){const py=y(t);grid(py);atext(aw-7,py+3.8,`${t}°`,{'text-anchor':'end',class:'soft'});}
  atext(aw-7,14,'Temp.',{'text-anchor':'end',class:'soft'});atext(aw-7,25,'(°C)',{'text-anchor':'end',class:'soft'});
  if(split-L>=85)txt(split-7,19,'MEDIÇÕES',{class:'axis-phase','text-anchor':'end'});
  else if(split-L>=40)txt(split-4,19,'MED.',{class:'axis-phase','text-anchor':'end'});
- if(split<xEnd){if(xEnd-split>=85)txt(split+7,19,'PREVISÕES',{class:'axis-phase'});else if(xEnd-split>=40)txt(split+4,19,'PREV.',{class:'axis-phase'});node('line',{x1:split,x2:split,y1:top-6,y2:humY+2*humHeight+4,stroke:'#90978b','stroke-dasharray':'3 3','stroke-width':1,opacity:.8});}
+ if(split<xEnd){if(xEnd-split>=85)txt(split+7,19,'PREVISÕES',{class:'axis-phase'});else if(xEnd-split>=40)txt(split+4,19,'PREV.',{class:'axis-phase'});node('line',{x1:split,x2:split,y1:top-6,y2:windBottom+8,stroke:'#90978b','stroke-dasharray':'3 3','stroke-width':1,opacity:.8});}
  // Align plots with the same dates and dedicated source slots.
  grid(rainBottom);atext(aw-7,rainY-3,'Chuva',{'text-anchor':'end',class:'soft'});atext(aw-7,rainY+10,'(mm)',{'text-anchor':'end',class:'soft'});
- const maxWind=Math.max(10,Math.ceil(Math.max(0,...allData.flatMap(d=>[d.obs?.gust,d.obs?.windMean,d.fc?.wind]).filter(Number.isFinite))/10)*10),wy=v=>windBottom-v/maxWind*(windBottom-windTop);
- atext(aw-7,windTop-11,'Vento',{'text-anchor':'end',class:'soft'});
+ const maxWind=Math.max(10,Math.ceil(Math.max(0,...allData.flatMap(d=>[d.obs?.gust,d.obs?.windMean,d.fc?.wind]).filter(Number.isFinite))/10)*10),wy=v=>windTop+v/maxWind*(windBottom-windTop);
+ atext(aw-7,windTop-8,'Vento',{'text-anchor':'end',class:'soft'});
  const windStep=maxWind>50?20:10;
  for(let v=0;v<=maxWind;v+=windStep){grid(wy(v));if(v===0||v===maxWind)atext(aw-7,wy(v)+4,String(v),{'text-anchor':'end',class:'soft'});}
  if(maxWind%windStep!==0){grid(wy(maxWind));atext(aw-7,wy(maxWind)+4,String(maxWind),{'text-anchor':'end',class:'soft'});}
@@ -289,7 +289,7 @@ function draw(){
    if(forecast){if(!Number.isFinite(a.wind))return;const v=wy(a.wind);node('path',{d:`M ${x} ${v-size} L ${x+size} ${v} L ${x} ${v+size} L ${x-size} ${v} Z`,stroke:'#7b8278',fill:'#fff','stroke-width':Math.min(1.05,step*.1),opacity:.9});return;}
    const g=Number.isFinite(a.gust)?wy(a.gust):null,m=Number.isFinite(a.windMean)?wy(a.windMean):null;
    if(g!==null&&m!==null)node('line',{x1:x,x2:x,y1:g,y2:m,stroke:'#7d877d','stroke-width':Math.min(1.2,step*.12),opacity:.72});
-   if(g!==null)node('path',{d:`M ${x} ${g-size} L ${x+size} ${g+size} L ${x-size} ${g+size} Z`,fill:'#414d43',opacity:.90});
+   if(g!==null)node('path',{d:`M ${x} ${g+size} L ${x+size} ${g-size} L ${x-size} ${g-size} Z`,fill:'#414d43',opacity:.90});
    if(m!==null)node('circle',{cx:x,cy:m,r:Math.min(2.8,step*.09),fill:'#414d43',opacity:.85});
    if(a.hours>0){const maxCalm=Math.min(25,step*.65),cw=maxCalm*(a.calm/a.hours);node('line',{x1:x-maxCalm/2,x2:x+maxCalm/2,y1:calmY,y2:calmY,stroke:'#dce5d9','stroke-width':Math.min(2.5,step*.18),'stroke-linecap':'round'});if(cw>0)node('line',{x1:x-maxCalm/2,x2:x-maxCalm/2+cw,y1:calmY,y2:calmY,stroke:'#668d73','stroke-width':Math.min(3,step*.21),'stroke-linecap':'round'});}
  }
