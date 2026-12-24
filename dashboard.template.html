@@ -17,9 +17,9 @@
     </div>
     <div class="av-chart-shell">
       <svg id="av-axis" aria-hidden="true"></svg>
-      <div class="av-chart" id="av-chart" tabindex="0" aria-label="Linha do tempo. Deslize horizontalmente para outros dias."><svg id="av-svg" role="img" aria-label="Temperaturas, chuva e vento, medições históricas e previsões"></svg></div>
+      <div class="av-chart" id="av-chart" tabindex="0" aria-label="Linha do tempo. Toque em um dia para ver detalhes."><svg id="av-svg" role="img" aria-label="Temperaturas, chuva e vento, medições históricas e previsões"></svg></div>
     </div>
-    <p class="av-scroll-hint" id="av-scroll-hint" hidden>Deslize para ver outros dias.</p>
+    <div class="av-view-controls"><p class="av-scroll-hint" id="av-scroll-hint" aria-live="polite">Visão geral do período.</p><button type="button" id="av-zoom" aria-pressed="false" class="av-view-button">Ampliar gráfico</button></div>
     <div class="av-details"><div class="av-detailhead"><label for="av-day">Dados do dia</label><select id="av-day" class="form-select"></select></div><div id="av-detail" aria-live="polite"></div></div>
     <p class="av-notes">Sensação térmica: índice de calor da estação, com intervalo em tracejado e média em ponto. A linha é mais discreta quando a diferença é inferior a 0,5 °C. Chuva: área proporcional ao volume; previsão em contorno. Vento: triângulo = rajada, ponto = média, losango vazio = máximo sustentado previsto. Calmaria: fração das horas completas com vento médio ≤ 2 km/h. * Dia parcial.</p>
   </section>
@@ -132,6 +132,11 @@
 #areia-vermelha-viz #av-svg .sub-label{font-size:10px;fill:var(--muted-foreground)}
 #areia-vermelha-viz .av-scroll-hint{margin:6px 0 0 57px;font-size:11px;color:var(--muted-foreground)}
 #areia-vermelha-viz .av-scroll-hint[hidden]{display:none}
+#areia-vermelha-viz .av-view-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0 0 57px}
+#areia-vermelha-viz .av-view-controls .av-scroll-hint{margin:0;line-height:1.45}
+#areia-vermelha-viz .av-view-button{border:1px solid #dfe2dc;border-radius:6px;background:#fff;color:#414d43;font:600 11px/1.2 system-ui,sans-serif;padding:9px 10px;white-space:nowrap;cursor:pointer}
+#areia-vermelha-viz .av-view-button:hover{border-color:#aeb7ad;background:#f7f8f5}
+#areia-vermelha-viz .av-view-button:focus-visible{outline:2px solid var(--feel);outline-offset:2px}
 #areia-vermelha-viz .av-details{margin-top:18px;padding-top:15px}
 #areia-vermelha-viz .av-detailhead label{font-size:15px;font-weight:600}
 #areia-vermelha-viz #av-detail{column-gap:24px}
@@ -155,6 +160,7 @@
  #areia-vermelha-viz .av-chart-shell{grid-template-columns:49px minmax(0,1fr)}
  #areia-vermelha-viz #av-axis{width:49px}
  #areia-vermelha-viz .av-scroll-hint{margin-left:49px}
+ #areia-vermelha-viz .av-view-controls{margin-left:49px;gap:6px}
 }
 @media(max-width:350px){#areia-vermelha-viz .av-reading-value{font-size:40px}#areia-vermelha-viz .av-reading-feel .av-reading-value{font-size:31px}}
 
@@ -166,7 +172,8 @@ const root=document.getElementById('areia-vermelha-viz');
 const allData=__DAILY_DATA__; const today="__TODAY__"; const firstDate=allData[0].date;
 let data=[];
 const chart=root.querySelector('#av-chart'), svg=root.querySelector('#av-svg'), axis=root.querySelector('#av-axis'), sel=root.querySelector('#av-day'), detail=root.querySelector('#av-detail'), windowSel=root.querySelector('#av-window');
-const ns='http://www.w3.org/2000/svg'; let selected=0,todayIndex=0,layout=null;
+const ns='http://www.w3.org/2000/svg'; let selected=0,todayIndex=0,layout=null,zoomed=false;
+const zoomButton=root.querySelector('#av-zoom'),scrollHint=root.querySelector('#av-scroll-hint');
 const nowPanel=root.querySelector('.av-now'), freshness=root.querySelector('#av-freshness');
 function freshnessLabel(){const epoch=Number(nowPanel.dataset.epoch);if(!epoch)return;const age=Math.floor(Date.now()/1000/60-epoch/60);freshness.textContent=age>45?'Leitura com mais de '+(age>=60?Math.floor(age/60)+' h':age+' min')+' de atraso':'';}
 freshnessLabel();setInterval(freshnessLabel,60000);
@@ -183,14 +190,18 @@ detail.innerHTML=html||'<p class="av-notes">Sem observações ou previsão dispo
 function draw(){
  // One slot per ordinary day; today receives one slot for each source.
  const slots=data.reduce((n,d)=>n+(d.obs&&d.fc?2:1),0);
- const minStep=data.length>30?34:42;
+ const minStep=zoomed?(data.length>30?34:42):0;
  const L=8,R=8,available=Math.max(180,Math.floor(chart.getBoundingClientRect().width));
  const w=Math.max(available,slots*minStep+L+R),step=(w-L-R)/slots,h=492;
  const top=35,bottom=245,rainY=291,rainBottom=323,windTop=348,windBottom=413,calmY=438,subY=456,tickY=474,todayY=488;
  svg.style.width=w+'px';svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
  const aw=Math.round(axis.getBoundingClientRect().width)||57;
  axis.setAttribute('viewBox',`0 0 ${aw} ${h}`);axis.setAttribute('height',h);axis.replaceChildren();
- root.querySelector('#av-scroll-hint').hidden=w<=available+1;
+ const overflowing=w>available+1;
+ zoomButton.textContent=zoomed?'Ver período inteiro':'Ampliar gráfico';
+ zoomButton.setAttribute('aria-pressed',String(zoomed));
+ scrollHint.textContent=overflowing?'Deslize para ver outros dias.':'Período inteiro · toque em um dia.';
+ chart.setAttribute('aria-label',overflowing?'Linha do tempo. Deslize para ver outros dias.':'Linha do tempo. Todos os dias do período visíveis.');
  const y=t=>bottom-(t-low)/(high-low)*(bottom-top);
  let cursor=L;
  const groups=data.map((d,i)=>{const both=!!(d.obs&&d.fc),start=cursor,end=start+step*(both?2:1);cursor=end;return{start,end,center:(start+end)/2,obs:d.obs?start+step/2:null,fc:d.fc?start+step*(both?1.5:.5):null,both};});
@@ -205,14 +216,15 @@ function draw(){
  const xEnd=w-R;
  if(split<xEnd)node('rect',{x:split,y:top-6,width:xEnd-split,height:calmY+12-(top-6),fill:'#f5f6f2'});
  const todayGroup=groups[todayIndex],chosen=groups[selected];
- if(todayGroup)node('rect',{x:todayGroup.start+1,y:top-6,width:todayGroup.end-todayGroup.start-2,height:calmY+12-(top-6),fill:'#fff6eb',opacity:.85});
- if(chosen&&selected!==todayIndex)node('rect',{x:chosen.start+1,y:top-6,width:chosen.end-chosen.start-2,height:calmY+12-(top-6),fill:'#f2f5ef',opacity:.85});
+ if(todayGroup)node('rect',{x:todayGroup.start,y:top-6,width:todayGroup.end-todayGroup.start,height:calmY+12-(top-6),fill:'#fff6eb',opacity:.85});
+ if(chosen&&selected!==todayIndex)node('rect',{x:chosen.start,y:top-6,width:chosen.end-chosen.start,height:calmY+12-(top-6),fill:'#f2f5ef',opacity:.85});
  function atext(x,Y,t,attrs={}){let n=node('text',{x,y:Y,...attrs},axis);n.textContent=t;return n}
  function grid(Y){node('line',{x1:L,x2:xEnd,y1:Y,y2:Y,stroke:'#e0e4dc','stroke-width':.85})}
  for(let t=low;t<=high;t+=5){const py=y(t);grid(py);atext(aw-7,py+3.8,`${t}°`,{'text-anchor':'end',class:'soft'});}
  atext(aw-7,17,'Temp.',{'text-anchor':'end',class:'soft'});atext(aw-7,28,'(°C)',{'text-anchor':'end',class:'soft'});
- if(split>L)txt(split-10,19,'MEDIÇÕES',{class:'axis-phase','text-anchor':'end'});
- if(split<xEnd){txt(split+10,19,'PREVISÕES',{class:'axis-phase'});node('line',{x1:split,x2:split,y1:top-6,y2:calmY+12,stroke:'#90978b','stroke-dasharray':'3 3','stroke-width':1,opacity:.8});}
+ if(split-L>=85)txt(split-7,19,'MEDIÇÕES',{class:'axis-phase','text-anchor':'end'});
+ else if(split-L>=40)txt(split-4,19,'MED.',{class:'axis-phase','text-anchor':'end'});
+ if(split<xEnd){if(xEnd-split>=85)txt(split+7,19,'PREVISÕES',{class:'axis-phase'});else if(xEnd-split>=40)txt(split+4,19,'PREV.',{class:'axis-phase'});node('line',{x1:split,x2:split,y1:top-6,y2:calmY+12,stroke:'#90978b','stroke-dasharray':'3 3','stroke-width':1,opacity:.8});}
  // Align plots with the same dates and dedicated source slots.
  grid(rainBottom);atext(aw-7,rainY-3,'Chuva',{'text-anchor':'end',class:'soft'});atext(aw-7,rainY+10,'(mm)',{'text-anchor':'end',class:'soft'});
  const maxWind=Math.max(10,Math.ceil(Math.max(0,...allData.flatMap(d=>[d.obs?.gust,d.obs?.windMean,d.fc?.wind]).filter(Number.isFinite))/10)*10),wy=v=>windBottom-v/maxWind*(windBottom-windTop);
@@ -221,59 +233,61 @@ function draw(){
  for(let v=0;v<=maxWind;v+=windStep){grid(wy(v));if(v===0||v===maxWind)atext(aw-7,wy(v)+4,String(v),{'text-anchor':'end',class:'soft'});}
  if(maxWind%windStep!==0){grid(wy(maxWind));atext(aw-7,wy(maxWind)+4,String(maxWind),{'text-anchor':'end',class:'soft'});}
  atext(aw-7,calmY+4,'Calma',{'text-anchor':'end',class:'soft'});
- const bw=Math.min(14,step*.27),feelsX=Math.min(10,step*.22),tempShift=Math.min(4.5,step*.10);
- const maxRain=Math.max(1,...allData.flatMap(d=>[d.obs?.rain,d.fc?.rain]).filter(Number.isFinite)),maxR=Math.min(20,(step-8)/2);
+ const bw=Math.min(14,step*.35),feelsX=Math.min(10,step*.24),tempShift=Math.min(4.5,step*.10),markStroke=Math.min(1.45,step*.13);
+ const maxRain=Math.max(1,...allData.flatMap(d=>[d.obs?.rain,d.fc?.rain]).filter(Number.isFinite)),maxR=Math.max(.3,Math.min(20,step*.40));
  function tempbar(a,x,forecast=false,day=''){
    const realX=forecast?x:x-tempShift;
    if(Number.isFinite(a.lo)&&Number.isFinite(a.hi)){
      const yy=y(a.hi),bot=y(a.lo);node('rect',{x:realX-bw/2,y:yy,width:bw,height:Math.max(1,bot-yy),rx:bw/2,fill:'url(#av-temp-gradient)',opacity:forecast?.48:.98,'data-mark':forecast?'forecast-temp':'observed-temp','data-date':day});
    }
    if(forecast)return;
-   if(Number.isFinite(a.mean))node('circle',{cx:realX,cy:y(a.mean),r:Math.min(3.2,bw*.43),fill:'#fff',stroke:'#645747','stroke-width':.85});
+   if(Number.isFinite(a.mean))node('circle',{cx:realX,cy:y(a.mean),r:Math.min(3.2,bw*.43),fill:'#fff',stroke:'#645747','stroke-width':Math.min(.85,step*.08)});
    // Apparent temperature has its own lane. Missing means do not suppress valid extrema.
    const hx=x+feelsX,delta=Math.max(...[[a.feelLo,a.lo],[a.feelHi,a.hi],[a.feelMean,a.mean]].filter(v=>v.every(Number.isFinite)).map(v=>Math.abs(v[0]-v[1])),0);
    const alpha=delta>=.5?.82:.44, cap=Math.min(2.5,step*.07);
    if(Number.isFinite(a.feelLo)&&Number.isFinite(a.feelHi)){
-     node('line',{x1:hx,x2:hx,y1:y(a.feelHi),y2:y(a.feelLo),stroke:'var(--feel)','stroke-width':1.45,'stroke-dasharray':delta>=.5?'3 2':'1.5 2.4',opacity:alpha,'data-mark':'feel-range','data-date':day});
-     for(const v of [a.feelHi,a.feelLo])node('line',{x1:hx-cap,x2:hx+cap,y1:y(v),y2:y(v),stroke:'var(--feel)',opacity:alpha,'stroke-width':1.1});
+     node('line',{x1:hx,x2:hx,y1:y(a.feelHi),y2:y(a.feelLo),stroke:'var(--feel)','stroke-width':markStroke,'stroke-dasharray':delta>=.5?'3 2':'1.5 2.4',opacity:alpha,'data-mark':'feel-range','data-date':day});
+     for(const v of [a.feelHi,a.feelLo])node('line',{x1:hx-cap,x2:hx+cap,y1:y(v),y2:y(v),stroke:'var(--feel)',opacity:alpha,'stroke-width':Math.min(1.1,step*.1)});
    }
-   if(Number.isFinite(a.feelMean))node('circle',{cx:hx,cy:y(a.feelMean),r:1.8,fill:'var(--feel)',opacity:Math.min(1,alpha+.15)});
+   if(Number.isFinite(a.feelMean))node('circle',{cx:hx,cy:y(a.feelMean),r:Math.min(1.8,step*.115),fill:'var(--feel)',opacity:Math.min(1,alpha+.15)});
  }
  function rain(a,x,forecast=false){
    if(!Number.isFinite(a.rain))return;
-   if(a.rain<=0){node('line',{x1:x-2.5,x2:x+2.5,y1:rainY,y2:rainY,stroke:'#8b948a',opacity:.48});return;}
+   if(a.rain<=0){const z=Math.min(2.5,step*.23);node('line',{x1:x-z,x2:x+z,y1:rainY,y2:rainY,stroke:'#8b948a',opacity:.48});return;}
    let r=Math.sqrt(a.rain/maxRain)*maxR;
-   node('circle',{cx:x,cy:rainY,r,fill:forecast?'none':'var(--blue)','fill-opacity':.19,stroke:'var(--blue)','stroke-width':1.1,'stroke-opacity':forecast?.90:.58,'stroke-dasharray':forecast?'3 2':'none'});
+   node('circle',{cx:x,cy:rainY,r,fill:forecast?'none':'var(--blue)','fill-opacity':.19,stroke:'var(--blue)','stroke-width':Math.min(1.1,step*.1),'stroke-opacity':forecast?.90:.58,'stroke-dasharray':forecast?'3 2':'none'});
  }
  function windMark(a,x,forecast=false){
    const size=Math.min(4.25,step*.13);
-   if(forecast){if(!Number.isFinite(a.wind))return;const v=wy(a.wind);node('path',{d:`M ${x} ${v-size} L ${x+size} ${v} L ${x} ${v+size} L ${x-size} ${v} Z`,stroke:'#7b8278',fill:'#fff','stroke-width':1.05,opacity:.9});return;}
+   if(forecast){if(!Number.isFinite(a.wind))return;const v=wy(a.wind);node('path',{d:`M ${x} ${v-size} L ${x+size} ${v} L ${x} ${v+size} L ${x-size} ${v} Z`,stroke:'#7b8278',fill:'#fff','stroke-width':Math.min(1.05,step*.1),opacity:.9});return;}
    const g=Number.isFinite(a.gust)?wy(a.gust):null,m=Number.isFinite(a.windMean)?wy(a.windMean):null;
-   if(g!==null&&m!==null)node('line',{x1:x,x2:x,y1:g,y2:m,stroke:'#7d877d','stroke-width':1.2,opacity:.72});
+   if(g!==null&&m!==null)node('line',{x1:x,x2:x,y1:g,y2:m,stroke:'#7d877d','stroke-width':Math.min(1.2,step*.12),opacity:.72});
    if(g!==null)node('path',{d:`M ${x} ${g-size} L ${x+size} ${g+size} L ${x-size} ${g+size} Z`,fill:'#414d43',opacity:.90});
    if(m!==null)node('circle',{cx:x,cy:m,r:Math.min(2.8,step*.09),fill:'#414d43',opacity:.85});
-   if(a.hours>0){const maxCalm=Math.min(25,step*.65),cw=maxCalm*(a.calm/a.hours);node('line',{x1:x-maxCalm/2,x2:x+maxCalm/2,y1:calmY,y2:calmY,stroke:'#dce5d9','stroke-width':2.5,'stroke-linecap':'round'});if(cw>0)node('line',{x1:x-maxCalm/2,x2:x-maxCalm/2+cw,y1:calmY,y2:calmY,stroke:'#668d73','stroke-width':3,'stroke-linecap':'round'});}
+   if(a.hours>0){const maxCalm=Math.min(25,step*.65),cw=maxCalm*(a.calm/a.hours);node('line',{x1:x-maxCalm/2,x2:x+maxCalm/2,y1:calmY,y2:calmY,stroke:'#dce5d9','stroke-width':Math.min(2.5,step*.18),'stroke-linecap':'round'});if(cw>0)node('line',{x1:x-maxCalm/2,x2:x-maxCalm/2+cw,y1:calmY,y2:calmY,stroke:'#668d73','stroke-width':Math.min(3,step*.21),'stroke-linecap':'round'});}
  }
  // Date labels are kept clear at dense scales. Always include today and selection.
- const forced=[todayIndex,selected].filter((v,i,a)=>v>=0&&a.indexOf(v)===i);
- let labelIds=[...forced];
- [0,data.length-1].forEach(i=>{if(!labelIds.includes(i)&&labelIds.every(j=>Math.abs(groups[j].center-groups[i].center)>=38))labelIds.push(i);});
- data.forEach((d,i)=>{if(!labelIds.includes(i)&&labelIds.every(j=>Math.abs(groups[j].center-groups[i].center)>=38))labelIds.push(i);});
+ const labelX=i=>Math.max(22,Math.min(w-22,groups[i].center));
+ let labelIds=[];
+ const addLabel=i=>{if(i>=0&&!labelIds.includes(i)&&labelIds.every(j=>Math.abs(labelX(j)-labelX(i))>=39))labelIds.push(i);};
+ [0,data.length-1,todayIndex,selected].forEach(addLabel);
+ data.forEach((d,i)=>addLabel(i));
  data.forEach((d,i)=>{
    const g=groups[i];
    if(d.fc){tempbar(d.fc,g.fc,true,d.date);rain(d.fc,g.fc,true);windMark(d.fc,g.fc,true);}
    if(d.obs){tempbar(d.obs,g.obs,false,d.date);rain(d.obs,g.obs,false);windMark(d.obs,g.obs,false);}
-   if(g.both){txt(g.obs,subY,'Med.',{'text-anchor':'middle',class:'sub-label'});txt(g.fc,subY,'Prev.',{'text-anchor':'middle',class:'sub-label'});}
-   if(labelIds.includes(i))txt(g.center,tickY,`${label(d.date)}${d.obs&&alerts(d.date)?'*':''}`,{'text-anchor':'middle',class:i===selected?'date-active':'soft'});
-   if(i===todayIndex)txt(g.center,todayY,'Hoje',{'text-anchor':'middle',class:'today-label'});
-   if(i===selected&&i!==todayIndex)node('line',{x1:g.start+4,x2:g.end-4,y1:tickY+4,y2:tickY+4,stroke:'#b56b43','stroke-width':1.45,opacity:.8});
+   if(g.both&&step>=30){txt(g.obs,subY,'Med.',{'text-anchor':'middle',class:'sub-label'});txt(g.fc,subY,'Prev.',{'text-anchor':'middle',class:'sub-label'});}
+   if(labelIds.includes(i))txt(labelX(i),tickY,`${label(d.date)}${d.obs&&alerts(d.date)?'*':''}`,{'text-anchor':'middle',class:i===selected?'date-active':'soft'});
+   if(i===todayIndex)txt(labelX(i),todayY,'Hoje',{'text-anchor':'middle',class:'today-label'});
+   if(i===selected&&i!==todayIndex)node('line',{x1:g.start+Math.min(4,step*.2),x2:g.end-Math.min(4,step*.2),y1:tickY+4,y2:tickY+4,stroke:'#b56b43','stroke-width':1.45,opacity:.8});
  });
  const hit=node('rect',{x:L,y:top-6,width:xEnd-L,height:tickY+6-(top-6),fill:'transparent','data-chart-hit':'true'});hit.classList.add('cursor-interaction');
  hit.addEventListener('click',e=>{const rect=svg.getBoundingClientRect(),px=(e.clientX-rect.left)*w/rect.width;const idx=groups.findIndex(g=>px>=g.start&&px<g.end);if(idx>=0&&idx!==selected){selected=idx;details();draw();}});
  }
- function scrollToSelected(){if(!layout)return;const g=layout.groups[selected];if(g)chart.scrollLeft=Math.max(0,g.center-chart.clientWidth/2);}
+ function scrollToSelected(){if(!layout)return;const g=layout.groups[selected];chart.scrollLeft=zoomed&&g?Math.max(0,g.center-chart.clientWidth/2):0;}
  sel.addEventListener('change',()=>{selected=Number(sel.value);details();draw();scrollToSelected();});
- windowSel.addEventListener('change',()=>{setWindow();details();draw();scrollToSelected();});
+ windowSel.addEventListener('change',()=>{zoomed=false;setWindow();details();draw();scrollToSelected();});
+ zoomButton.addEventListener('click',()=>{zoomed=!zoomed;draw();scrollToSelected();});
  setWindow();details();draw();scrollToSelected();new ResizeObserver(draw).observe(chart);
 })();
 
