@@ -398,8 +398,9 @@ def render(archive, recent_days, recent_hours, forecast, now, current=None, expe
     cycle=[]
     for d in dates(START,today):
         key=d.isoformat(); hs=hourly.get(key,{}); pts=[[h['x'],h['feel'],h['qc'],h['partial']] for h in sorted(hs.values(),key=lambda h:h['hour']) if finite(h['feel'])]
+        rhpts=[[h['x'],h['rh'],h['qc'],h['partial']] for h in sorted(hs.values(),key=lambda h:h['hour']) if finite(h.get('rh')) and 0<=h['rh']<=100]
         # Include empty recent days so "Hoje" cannot accidentally refer to yesterday.
-        if pts or d>=today-2*DAY: cycle.append({'date':key,'points':pts})
+        if pts or rhpts or d>=today-2*DAY: cycle.append({'date':key,'points':pts,'humidityPoints':rhpts})
     if not any(d['points'] for d in cycle): raise FetchError('Sem observações horárias suficientes para publicar.')
     months=['jan.','fev.','mar.','abr.','mai.','jun.','jul.','ago.','set.','out.','nov.','dez.']
     date_label=lambda d:f'{d.day:02d} {months[d.month-1]} {d.year}'
