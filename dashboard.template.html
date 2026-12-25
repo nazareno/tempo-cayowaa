@@ -379,6 +379,8 @@ function draw(){
    if(i===todayIndex)txt(labelX(i),todayY,'Hoje',{'text-anchor':'middle',class:'today-label'});
    if(i===selected&&i!==todayIndex)node('line',{x1:g.start+Math.min(4,step*.2),x2:g.end-Math.min(4,step*.2),y1:tickY+4,y2:tickY+4,stroke:'#b56b43','stroke-width':1.45,opacity:.8});
  });
+ // Frame today's observed and forecast lanes together, without intercepting pointer events.
+ if(todayGroup)node('rect',{x:todayGroup.start+.5,y:top-6+.5,width:Math.max(1,todayGroup.end-todayGroup.start-1),height:windBottom+8-(top-6)-1,rx:2.8,fill:'none',stroke:'#b79a84','stroke-width':.85,'vector-effect':'non-scaling-stroke','pointer-events':'none','data-mark':'today-outline'});
  const hit=node('rect',{x:L,y:top-6,width:xEnd-L,height:tickY+6-(top-6),fill:'transparent','data-chart-hit':'true'});hit.classList.add('cursor-interaction');
  hit.addEventListener('click',e=>{const rect=svg.getBoundingClientRect(),px=(e.clientX-rect.left)*w/rect.width;const idx=groups.findIndex(g=>px>=g.start&&px<g.end);if(idx>=0&&idx!==selected){selected=idx;details();draw();}});
  }
