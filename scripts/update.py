@@ -89,6 +89,28 @@ def backfill_humidity(key, daily, cutoff):
         print(f'Umidade histórica: {sum(d.isoformat() in by_date for d in wanted)} de {len(wanted)} dias encontrados.')
         missing=[d for d in missing if d>end]
 
+def backfill_hourly_humidity(key, hourly, cutoff):
+    # Migrate old compact observations that were stored before relative humidity was retained.
+    missing=sorted(daystr(d) for d,hs in hourly.items() if daystr(d)<=cutoff and any('rh' not in h for h in hs.values()))
+    while missing:
+        start=missing[0]; end=min(missing[-1],start+30*DAY)
+        wanted=[d for d in missing if d<=end]
+        q={'stationId':STATION,'startDate':start.strftime('%Y%m%d'),'endDate':end.strftime('%Y%m%d')}
+        try:
+            rows=fetch(key,'/v2/pws/history/hourly',**q).get('observations',[])
+        except FetchError as e:
+            print(f'Recuperação de umidade horária adiada: {e}');return
+        received={};merge_hours(received,rows);found=0
+        for d in wanted:
+            dd=d.isoformat()
+            for hour,h in hourly[dd].items():
+                if 'rh' in h:continue
+                rh=received.get(dd,{}).get(hour,{}).get('rh')
+                h['rh']=rh if finite(rh) and 0<=rh<=100 else None
+                if h['rh'] is not None:found+=1
+        print(f'Umidade horária histórica: {found} observações recuperadas.')
+        missing=[d for d in missing if d>end]
+
 def calm_stats(a,hours):
     complete=[h for h in hours.values() if not h['partial'] and h['wind'] is not None]
     return {**a,'hours':len(complete),'calm':sum(h['wind']<=2 for h in complete)}
@@ -471,6 +493,7 @@ def refresh(key):
     # Avoid overwriting historical coverage with a subset returned by the recent endpoint.
     live_days={d:a for d,a in recent_days.items() if d==today.isoformat()};live_hours={d:hs for d,hs in recent_hours.items() if d==today.isoformat()};
     backfill_humidity(key, ad, cutoff)
+    backfill_hourly_humidity(key, ah, cutoff)
     experiment=False
     try:
         experiment=forecast_experiment(archive,forecast,now,current,live_hours)
