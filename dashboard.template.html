@@ -43,10 +43,10 @@
     <div id="av-cycle-readout-hum" aria-live="polite"></div>
   </section>
   <section class="av-section av-multiples" id="av-multiples">
- <div class="av-section-heading"><div><h2>O dia, hora a hora</h2><div class="av-period">Últimos sete dias de observações</div></div></div>
+ <div class="av-section-heading"><div><h2>O dia, hora a hora</h2><div class="av-period">Sensação térmica · últimos sete dias de observações</div></div></div>
  <div class="av-multiple-meta"><span id="av-multiple-status" aria-live="polite">Consultando a estação…</span><div class="av-multiple-key"><span id="av-key-min">18°</span><i></i><span id="av-key-max">42°</span></div></div>
  <div class="av-multiple-grid" id="av-multiple-grid"></div>
- <p class="av-notes">Cada coluna corresponde a uma hora local. A cor representa °C, na mesma escala para todos os dias. Temperatura e sensação térmica: máxima, média e mínima por hora. Linhas: médias horárias (contínua: temperatura; tracejada: sensação). Cinza indica ausência de medição; horas futuras ficam em branco. A hora em andamento é parcial.</p>
+ <p class="av-notes">Cada coluna corresponde a uma hora local. A cor representa °C, na mesma escala para todos os dias. Sensação térmica máxima, média e mínima por hora. Cinza indica ausência de medição; horas futuras ficam em branco. A hora em andamento é parcial.</p>
  </section>
   <footer class="av-footer"><a href="https://tempo-cayowaa-live.nazareno-b98.workers.dev/status" style="color:#276653">Confiabilidade da atualização · monitor e logs</a><span>Fonte: Weather Underground / The Weather Company.</span><span>Leitura atual: consulta a cada 5 minutos. Observações recentes: consulta a cada 10 minutos. Publicação de arquivo e previsão: GitHub Actions programado a cada 15 minutos (pode haver atrasos). __QUALITY__ A chuva prevista segue períodos de 24 horas da fonte.</span></footer>
 </div>
@@ -193,7 +193,7 @@
 #areia-vermelha-viz .av-multiple-head b{font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:#38463d}
 #areia-vermelha-viz .av-multiple-sub{font-size:10px;color:#78837b;margin-bottom:5px;min-height:14px}
 #areia-vermelha-viz .av-multiple-card svg{width:100%;height:auto;display:block;overflow:visible;font-family:inherit}
-#areia-vermelha-viz .av-multiple-readout{font-size:11px;line-height:1.4;color:#53675a;min-height:30px;margin:4px 0 0;font-variant-numeric:tabular-nums}
+#areia-vermelha-viz .av-multiple-readout{font-size:11px;line-height:1.4;color:#53675a;min-height:16px;margin:4px 0 0;font-variant-numeric:tabular-nums}
 #areia-vermelha-viz .av-multiple-card svg rect[data-h]{cursor:pointer;outline:none}#areia-vermelha-viz .av-multiple-card svg rect[data-h]:focus{stroke:#243b30;stroke-width:1.2}
 @media(max-width:480px){#areia-vermelha-viz .av-multiple-grid{grid-template-columns:1fr}#areia-vermelha-viz .av-multiple-card{padding:12px}}
 
@@ -482,7 +482,7 @@ function draw(){
  const fmt=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
  const prettyDate=d=>new Date(d+'T12:00:00-03:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'}).replace('.','');
  const hour=h=>String(h).padStart(2,'0')+'h';
- const rows=[['hi','Máx.'],['mean','Média'],['lo','Mín.'],['feelHi','Máx.'],['feelMean','Média'],['feelLo','Mín.']];
+ const rows=[['feelHi','Máx.'],['feelMean','Média'],['feelLo','Mín.']];
  let lastAttempt=0,busy=false;
  function el(tag,attrs={},parent){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(parent)parent.append(n);return n;}
  function txt(svg,x,y,s,attrs={}){const n=el('text',{x,y,'font-size':9,fill:'#68776e',...attrs},svg);n.textContent=s;return n;}
@@ -500,20 +500,16 @@ function draw(){
    const hours=new Map(r.hourly.filter(h=>h.date===date).map(h=>[h.hour,h])), daily=r.daily.find(d=>d.date===date), isToday=date===today, last=[...hours.values()].sort((a,b)=>b.epoch-a.epoch)[0];
    const card=document.createElement('article');card.className='av-multiple-card'+(isToday?' av-multiple-today':'');grid.append(card);
    const header=document.createElement('div');header.className='av-multiple-head';card.append(header);const h3=document.createElement('h3');h3.textContent=isToday?'Hoje · '+date.slice(8)+'/'+date.slice(5,7):prettyDate(date);header.append(h3);
-   const temp=document.createElement('b');temp.textContent=daily?fmt(daily.lo)+'° – '+fmt(daily.hi)+'°':'—';header.append(temp);
-   const subtitle=document.createElement('div');subtitle.className='av-multiple-sub';subtitle.textContent=(isToday&&last?'Até '+last.time.replace(':','h')+' · ':'')+hours.size+'/24 horas'+(daily&&Number.isFinite(daily.mean)?' · média '+fmt(daily.mean)+'°':'');card.append(subtitle);
-   const svg=el('svg',{viewBox:'0 0 320 171',role:'img','aria-label':'Temperatura e sensação térmica por hora em '+date},card);
-   const L=58,R=4,W=320-L-R,step=W/24,cellH=10,ys=[13,24,35,62,73,84];
+   const temp=document.createElement('b');temp.textContent=daily?fmt(daily.feelLo)+'° – '+fmt(daily.feelHi)+'°':'—';header.append(temp);
+   const subtitle=document.createElement('div');subtitle.className='av-multiple-sub';subtitle.textContent=(isToday&&last?'Até '+last.time.replace(':','h')+' · ':'')+hours.size+'/24 horas'+(daily&&Number.isFinite(daily.feelMean)?' · média '+fmt(daily.feelMean)+'°':'');card.append(subtitle);
+   const svg=el('svg',{viewBox:'0 0 320 52',role:'img','aria-label':'Sensação térmica por hora em '+date},card);
+   const L=42,R=4,W=320-L-R,step=W/24,cellH=step-.4,ys=[1,13,25];
    const read=document.createElement('div');read.className='av-multiple-readout';read.textContent='Selecione uma hora para ver os valores.';
-   const info=h=>{const d=hours.get(h);read.textContent=d?hour(h)+'–'+hour(h+1)+(d.partial?' · parcial':'')+' | Temp. '+fmt(d.mean)+'° · Sens. '+fmt(d.feelMean)+'° · Umid. '+fmt(d.humMean,0)+'% · Raj. '+fmt(d.gust)+' km/h':hour(h)+'–'+hour(h+1)+' · sem medição';};
-   txt(svg,1,9,'Temperatura',{fill:'#31483a','font-weight':650,'font-size':9.3});txt(svg,1,58,'Sensação',{fill:'#53675b','font-weight':650,'font-size':9.3});
+   const info=h=>{const d=hours.get(h);read.textContent=d?hour(h)+'–'+hour(h+1)+(d.partial?' · parcial':'')+' | Mín. '+fmt(d.feelLo)+'° · Méd. '+fmt(d.feelMean)+'° · Máx. '+fmt(d.feelHi)+'°':hour(h)+'–'+hour(h+1)+' · sem medição';};
    rows.forEach(([k,label],i)=>{txt(svg,L-4,ys[i]+7.8,label,{'text-anchor':'end','font-size':8.6});for(let h=0;h<24;h++){
-    const d=hours.get(h),future=isToday&&(!last||h>last.hour),val=d?.[k];const fill=d?color(val):future?'#fff':'#e1e5e2';const box=el('rect',{x:L+h*step+.15,y:ys[i],width:step-.3,height:cellH,fill,stroke:future?'#f1f2f0':d?.partial?'#70877a':'none','stroke-width':d?.partial ? .75 : .4,'data-h':h,tabindex:i===1?0:-1,'aria-label':hour(h)+' '+label+' '+fmt(val)+' °C'},svg);const title=el('title',{},box);title.textContent=hour(h)+'–'+hour(h+1)+' · '+(i<3?'Temperatura':'Sensação')+' '+label+': '+fmt(val)+'°'+(d?.partial?' · parcial':'');box.addEventListener('pointerenter',()=>info(h));box.addEventListener('click',()=>info(h));box.addEventListener('focus',()=>info(h));
+    const d=hours.get(h),future=isToday&&(!last||h>last.hour),val=d?.[k];const fill=d?color(val):future?'#fff':'#e1e5e2';const box=el('rect',{x:L+h*step+.15,y:ys[i],width:step-.3,height:cellH,fill,stroke:future?'#f1f2f0':d?.partial?'#70877a':'none','stroke-width':d?.partial ? .75 : .4,'data-h':h,tabindex:i===1?0:-1,'aria-label':hour(h)+' '+label+' '+fmt(val)+' °C'},svg);const title=el('title',{},box);title.textContent=hour(h)+'–'+hour(h+1)+' · '+'Sensação '+label+': '+fmt(val)+'°'+(d?.partial?' · parcial':'');box.addEventListener('pointerenter',()=>info(h));box.addEventListener('click',()=>info(h));box.addEventListener('focus',()=>info(h));
    }});
-   const T=105,B=150,Y=v=>B-(v-low)/(high-low)*(B-T),X=h=>L+h*step;
-   for(let v=Math.ceil(low/10)*10;v<=high;v+=10){const y=Y(v);el('line',{x1:L,x2:320-R,y1:y,y2:y,stroke:'#e3e8e4','stroke-width':.7},svg);txt(svg,L-4,y+3,v+'°',{'text-anchor':'end','font-size':8});}
-   for(const h of [0,6,12,18,24]){const x=X(h);el('line',{x1:x,x2:x,y1:102,y2:B,stroke:'#e6ebe7','stroke-width':.7},svg);txt(svg,x,164,hour(h),{'text-anchor':h===0?'start':h===24?'end':'middle','font-size':8.5});}
-   for(const [key,stroke,dash] of [['mean','#275c66','none'],['feelMean','#ac5745','2.2 2']]){let path='',prev=-2;for(let h=0;h<24;h++){const d=hours.get(h),v=d?.[key];if(!Number.isFinite(v))continue;const x=X(d.x??h+.5),y=Y(v);path+=(h===prev+1?' L ':' M ')+x+' '+y;prev=h;}if(path)el('path',{d:path,fill:'none',stroke,'stroke-width':1.6,'stroke-dasharray':dash,'stroke-linejoin':'round','stroke-linecap':'round'},svg);}
+   for(const h of [0,6,12,18,24]){const x=L+h*step;txt(svg,x,49,hour(h),{'text-anchor':h===0?'start':h===24?'end':'middle','font-size':8.5});}
    card.append(read);
   }
  }
