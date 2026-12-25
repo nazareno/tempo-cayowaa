@@ -36,13 +36,19 @@
     <p class="av-cycle-hint">Toque em uma hora do gráfico para comparar os três dias.</p>
     <p class="av-notes">A curva de hoje termina na última hora disponível; lacunas não são preenchidas.</p>
   </section>
+  <section class="av-section av-cycle av-hum-cycle">
+    <div class="av-section-heading"><div><h2>O ciclo diário da umidade</h2><div class="av-period">Umidade relativa média horária · %</div></div></div>
+    <div class="av-cycle-legend" id="av-cycle-legend-hum" aria-label="Legenda dos dias"></div>
+    <div id="av-cycle-chart-hum"><svg id="av-cycle-svg-hum" role="img" aria-label="Comparação da umidade relativa média horária, das 0h às 24h, com os três dias mais recentes em tons sequenciais de azul."></svg></div>
+    <div id="av-cycle-readout-hum" aria-live="polite"></div>
+  </section>
   <section class="av-section av-multiples" id="av-multiples">
  <div class="av-section-heading"><div><h2>O dia, hora a hora</h2><div class="av-period">Últimos sete dias de observações</div></div></div>
  <div class="av-multiple-meta"><span id="av-multiple-status" aria-live="polite">Consultando a estação…</span><div class="av-multiple-key"><span id="av-key-min">18°</span><i></i><span id="av-key-max">42°</span></div></div>
  <div class="av-multiple-grid" id="av-multiple-grid"></div>
  <p class="av-notes">Cada coluna corresponde a uma hora local. A cor representa °C, na mesma escala para todos os dias. Temperatura e sensação térmica: máxima, média e mínima por hora. Linhas: médias horárias (contínua: temperatura; tracejada: sensação). Cinza indica ausência de medição; horas futuras ficam em branco. A hora em andamento é parcial.</p>
  </section>
-  <footer class="av-footer"><a href="https://tempo-cayowaa-live.nazareno-b98.workers.dev/status" style="color:#276653">Confiabilidade da atualização · monitor e logs</a><span>Fonte: Weather Underground / The Weather Company.</span><span>Leitura ao vivo: consulta programada a cada 5 minutos. Gráficos e previsão: GitHub Actions programado a cada 15 minutos (pode haver atrasos). __QUALITY__ A chuva prevista segue períodos de 24 horas da fonte.</span></footer>
+  <footer class="av-footer"><a href="https://tempo-cayowaa-live.nazareno-b98.workers.dev/status" style="color:#276653">Confiabilidade da atualização · monitor e logs</a><span>Fonte: Weather Underground / The Weather Company.</span><span>Leitura atual: consulta a cada 5 minutos. Observações recentes: consulta a cada 10 minutos. Publicação de arquivo e previsão: GitHub Actions programado a cada 15 minutos (pode haver atrasos). __QUALITY__ A chuva prevista segue períodos de 24 horas da fonte.</span></footer>
 </div>
 <style>
 #areia-vermelha-viz{--background:#fff;--foreground:#232522;--muted-foreground:#696e69;--muted:#f5f5f2;--border:#dfe2dc;--accent:#f7eee4;--red:#ce532c;--orange:#e58a3c;--yellow:#e4c46b;--green:#69967d;--blue:#4b91bc;--purple:#9a81b6;--cycle-earlier:#efb78f;--cycle-yesterday:#df8150;--cycle-today:#ba421b;--card:#fff;--card-foreground:#232522;--input:#dfe2dc;--ring:#ba421b;--popover:#fff;--popover-foreground:#232522;color-scheme:light;background:var(--background);color:var(--foreground);width:100%;font-family:"Avenir Next",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.45;box-sizing:border-box}
@@ -190,6 +196,16 @@
 #areia-vermelha-viz .av-multiple-readout{font-size:11px;line-height:1.4;color:#53675a;min-height:30px;margin:4px 0 0;font-variant-numeric:tabular-nums}
 #areia-vermelha-viz .av-multiple-card svg rect[data-h]{cursor:pointer;outline:none}#areia-vermelha-viz .av-multiple-card svg rect[data-h]:focus{stroke:#243b30;stroke-width:1.2}
 @media(max-width:480px){#areia-vermelha-viz .av-multiple-grid{grid-template-columns:1fr}#areia-vermelha-viz .av-multiple-card{padding:12px}}
+
+
+#areia-vermelha-viz #av-cycle-chart-hum{width:100%;min-width:0;margin:6px auto 0}
+#areia-vermelha-viz #av-cycle-svg-hum{width:100%;display:block;overflow:visible}
+#areia-vermelha-viz #av-cycle-svg-hum text{font-size:11.5px;fill:var(--muted-foreground);font-family:inherit;font-variant-numeric:tabular-nums}
+#areia-vermelha-viz #av-cycle-readout-hum{max-width:540px;margin:0 auto;padding-top:8px;border-top:1px solid var(--border)}
+#areia-vermelha-viz .av-hum-cycle .av-hour-today .av-hour-number{color:#236a8f}
+#areia-vermelha-viz .av-cycle .av-hour-number{font-size:19px;margin-top:2px}
+#areia-vermelha-viz .av-cycle .av-section-heading{margin-bottom:8px}
+#areia-vermelha-viz #av-cycle-readout{padding-top:8px}
 
 </style>
 <script>
@@ -389,9 +405,12 @@ function draw(){
 
 
 (()=>{
- const root=document.getElementById('areia-vermelha-viz'), chart=root.querySelector('#av-cycle-chart'), svg=root.querySelector('#av-cycle-svg'), legend=root.querySelector('#av-cycle-legend'), info=root.querySelector('#av-cycle-readout');
- const data=__HOURLY_DATA__; let recent=data.slice(-3), old=data.slice(0,-3);
- const colors=['var(--cycle-earlier)','var(--cycle-yesterday)','var(--cycle-today)'], widths=[1.5,2.2,3.5];
+ const source=__HOURLY_DATA__;
+ function initCycle(humidity){
+ const suffix=humidity?'-hum':'',unit=humidity?'%':'°',key=humidity?'humMean':'feelMean';
+ const root=document.getElementById('areia-vermelha-viz'), chart=root.querySelector('#av-cycle-chart'+suffix), svg=root.querySelector('#av-cycle-svg'+suffix), legend=root.querySelector('#av-cycle-legend'+suffix), info=root.querySelector('#av-cycle-readout'+suffix);
+ const data=source.map(d=>({date:d.date,points:(humidity?d.humidityPoints||[]:d.points||[]).slice()})); let recent=data.slice(-3), old=data.slice(0,-3);
+ const colors=humidity?['#a8c4d3','#6198b5','#236a8f']:['var(--cycle-earlier)','var(--cycle-yesterday)','var(--cycle-today)'], widths=[1.5,2.2,3.5];
  const ns='http://www.w3.org/2000/svg'; let active=null;
  const slot=i=>3-recent.length+i, isToday=i=>i===recent.length-1;
  let today=recent.at(-1), last=today?.points.at(-1), lastHour=last?Math.floor(last[0]):0;
@@ -400,22 +419,23 @@ function draw(){
  function n(tag,attrs={},parent=svg){let el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));parent.appendChild(el);return el;}
  function text(x,y,t,attrs={}){let el=n('text',{x,y,...attrs});el.textContent=t;return el;}
  let values=data.flatMap(d=>d.points.map(p=>p[1])).filter(Number.isFinite);
- let min=values.length?Math.floor(Math.min(...values)-1):15;
- let max=Math.max(min+5,values.length?Math.ceil(Math.max(...values)+.8):40);
+ let min=humidity?0:values.length?Math.floor(Math.min(...values)-1):15;
+ let max=humidity?100:Math.max(min+5,values.length?Math.ceil(Math.max(...values)+.8):40);
  const fmt=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
  const hourLabel=t=>String(t).padStart(2,'0')+'h';
  function comparison(hour){
    const selected=recent.map(d=>d.points.find(a=>Math.floor(a[0])===hour));
    const caption=`${hourLabel(hour)}–${hourLabel(hour+1)} · médias horárias${selected.at(-1)?.[3]?' · hoje, parcial':''}`;
-   info.innerHTML=`<div class="av-readout-caption">${caption}</div><div class="av-hour-values">${recent.map((d,i)=>`<div class="av-hour-value${isToday(i)?' av-hour-today':''}"><div class="av-hour-day"><i style="background:${colors[slot(i)]}"></i>${isToday(i)?'Hoje':d.date.slice(8)+'/'+d.date.slice(5,7)}</div><div class="av-hour-number">${selected[i]?fmt(selected[i][1])+'°':'—'}</div></div>`).join('')}</div>`;
+   info.innerHTML=`<div class="av-readout-caption">${caption}</div><div class="av-hour-values">${recent.map((d,i)=>`<div class="av-hour-value${isToday(i)?' av-hour-today':''}"><div class="av-hour-day"><i style="background:${colors[slot(i)]}"></i>${isToday(i)?'Hoje':d.date.slice(8)+'/'+d.date.slice(5,7)}</div><div class="av-hour-number">${selected[i]?fmt(selected[i][1])+unit:'—'}</div></div>`).join('')}</div>`;
    return selected;
  }
  function draw(){
-   const w=Math.max(250,Math.floor(chart.getBoundingClientRect().width)), h=Math.max(210,Math.min(330,Math.round(w*.42)));
+   const w=Math.max(250,Math.floor(chart.getBoundingClientRect().width)), h=Math.max(165,Math.min(230,Math.round(w*.28)));
    const L=38,R=14,T=12,B=h-28;
    svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);svg.replaceChildren();
    const x=t=>L+t/24*(w-L-R), y=v=>B-(v-min)/(max-min)*(B-T);
-   for(let v=Math.ceil(min/5)*5;v<=max;v+=5){const yy=y(v);n('line',{x1:L,x2:w-R,y1:yy,y2:yy,stroke:'var(--border)','stroke-width':.85});text(L-8,yy+4,v+'°',{'text-anchor':'end',class:'av-temp-tick'});}
+   const tickStep=humidity?20:5;
+   for(let v=Math.ceil(min/tickStep)*tickStep;v<=max;v+=tickStep){const yy=y(v);n('line',{x1:L,x2:w-R,y1:yy,y2:yy,stroke:'var(--border)','stroke-width':.85});text(L-8,yy+4,v+unit,{'text-anchor':'end',class:'av-temp-tick'});}
    const hourStep=w<450?6:w<690?4:3;
    for(let t=0;t<=24;t+=hourStep){const xx=x(t);n('line',{x1:xx,x2:xx,y1:T,y2:B,stroke:'var(--border)','stroke-width':.75,opacity:.65});text(xx,B+19,hourLabel(t),{'text-anchor':t===24?'end':t===0?'start':'middle',class:'av-hour-tick'});}
    n('line',{x1:L,x2:w-R,y1:B,y2:B,stroke:'var(--border)','stroke-width':1});
@@ -437,16 +457,19 @@ function draw(){
    recent.forEach((d,i)=>path(d,colors[slot(i)],1,widths[slot(i)],isToday(i)));
    if(active!==null)selected.forEach((p,i)=>{if(p)n('circle',{cx:x(p[0]),cy:y(p[1]),r:isToday(i)?4.5:3.4,fill:colors[slot(i)],stroke:'var(--background)','stroke-width':1.5});});
    const hit=n('rect',{x:L,y:T,width:w-R-L,height:B-T,fill:'transparent','data-chart-hit':'true'});hit.classList.add('cursor-interaction');
-   hit.addEventListener('click',e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*w/b.width;active=Math.max(0,Math.min(23,Math.floor((px-L)/(w-R-L)*24)));draw();});
+   hit.addEventListener('click',e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)*w/b.width;const h=Math.max(0,Math.min(23,Math.floor((px-L)/(w-R-L)*24)));document.dispatchEvent(new CustomEvent('cayowaa-cycle-hour',{detail:h}));});
  }
  draw();new ResizeObserver(draw).observe(chart);
+ document.addEventListener('cayowaa-cycle-hour',e=>{active=e.detail;draw();});
  document.addEventListener('cayowaa-recent',e=>{
   const r=e.detail,byDay=new Map(data.map(d=>[d.date,d]));
-  for(const h of r.hourly){if(!Number.isFinite(h.feelMean)||!Number.isFinite(h.x))continue;const d=byDay.get(h.date)||{date:h.date,points:[]};const idx=d.points.findIndex(p=>Math.floor(p[0])===h.hour);const row=[h.x,h.feelMean,h.qc,h.partial];if(idx<0)d.points.push(row);else if(h.x>=d.points[idx][0])d.points[idx]=row;byDay.set(h.date,d);}
+  for(const h of r.hourly){if(!Number.isFinite(h[key])||!Number.isFinite(h.x))continue;const d=byDay.get(h.date)||{date:h.date,points:[]};const idx=d.points.findIndex(p=>Math.floor(p[0])===h.hour);const row=[h.x,h[key],h.qc,h.partial];if(idx<0)d.points.push(row);else if(h.x>=d.points[idx][0])d.points[idx]=row;byDay.set(h.date,d);}
   if(r.asOf&&!byDay.has(r.asOf))byDay.set(r.asOf,{date:r.asOf,points:[]});
   data.splice(0,data.length,...[...byDay.values()].sort((a,b)=>a.date.localeCompare(b.date)));for(const d of data)d.points.sort((a,b)=>a[0]-b[0]);
-  recent=data.slice(-3);old=data.slice(0,-3);today=recent.at(-1);last=today?.points.at(-1);lastHour=last?Math.floor(last[0]):0;values=data.flatMap(d=>d.points.map(p=>p[1])).filter(Number.isFinite);min=values.length?Math.floor(Math.min(...values)-1):15;max=Math.max(min+5,values.length?Math.ceil(Math.max(...values)+.8):40);updateLegend();draw();
+  recent=data.slice(-3);old=data.slice(0,-3);today=recent.at(-1);last=today?.points.at(-1);lastHour=last?Math.floor(last[0]):0;values=data.flatMap(d=>d.points.map(p=>p[1])).filter(Number.isFinite);min=humidity?0:values.length?Math.floor(Math.min(...values)-1):15;max=humidity?100:Math.max(min+5,values.length?Math.ceil(Math.max(...values)+.8):40);updateLegend();draw();
  });
+ }
+ initCycle(false);initCycle(true);
 })();
 
 
@@ -469,7 +492,7 @@ function draw(){
   const today=r.asOf, latest=r.hourly.reduce((a,b)=>!a||b.epoch>a.epoch?b:a,null), newestDaily=r.daily.reduce((a,b)=>!a||b.epoch>a.epoch?b:a,null);
   const stamp=x=>x?x.date.slice(8)+'/'+x.date.slice(5,7)+' às '+x.time.replace(':','h'):'sem dados';
   status.textContent='Observações horárias · '+stamp(latest)+(r.hourlyStatus==='ok'?'':' · cache');
-  timeline.textContent='Observações diárias: '+stamp(newestDaily)+(r.dailyStatus==='ok'?' · ao vivo':' · cache')+' | Previsão: última publicação da página.';
+  timeline.textContent='Consulta diária recente: '+stamp(newestDaily)+(r.dailyStatus==='ok'?' · ao vivo':' · cache')+' | Previsão: última publicação da página.';
   const days=dateSeries(today);grid.replaceChildren();
   for(const date of days){
    const hours=new Map(r.hourly.filter(h=>h.date===date).map(h=>[h.hour,h])), daily=r.daily.find(d=>d.date===date), isToday=date===today, last=[...hours.values()].sort((a,b)=>b.epoch-a.epoch)[0];
