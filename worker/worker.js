@@ -159,9 +159,61 @@ function monitorPage(d){
   const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="300"><title>Monitor · O tempo na Cayowaá</title><style>html{color-scheme:light}body{margin:0;background:#fff;color:#202522;font:14px/1.5 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:32px 22px;box-sizing:border-box}h1{font-size:clamp(29px,5vw,43px);font-weight:550;line-height:1.1;letter-spacing:-.045em;margin:12px 0}h2{font-size:23px;font-weight:550;letter-spacing:-.035em;margin:30px 0 8px}p{margin:5px 0;color:#626962}a{color:#276653}header{border-bottom:1px solid #dfe3dc;padding-bottom:18px}small{font-size:12px;color:#626962}strong{font-weight:600}nav{display:flex;gap:16px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin-top:16px}article{border:1px solid #dfe3dc;border-radius:9px;padding:15px;display:grid;gap:6px}article strong{font-size:19px;letter-spacing:-.03em}.metrics{display:flex;gap:20px;flex-wrap:wrap;margin:14px 0}.metrics div{min-width:95px}.metrics b{display:block;font-size:28px;font-weight:540;letter-spacing:-.04em}.grid{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));gap:3px;margin:12px 0}.cell{min-height:9px;border-radius:2px;background:#d5d8d1}.ok{background:#6b967a}.warn{background:#e6a655}.missing{background:#b94d3e}.pending{background:#d5d8d1} .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#626962}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}.table{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{padding:9px 10px;text-align:left;border-bottom:1px solid #e3e6e1;font-size:12px}th{color:#626962;font-weight:600}footer{border-top:1px solid #dfe3dc;margin-top:25px;padding:16px 0;font-size:12px;color:#626962}@media(max-width:500px){main{padding:20px 14px}.grid{grid-template-columns:repeat(24,minmax(0,1fr))}}</style></head><body><main><header><nav><a href="'+SITE+'">← O tempo na Cayowaá</a><a href="https://github.com/nazareno/tempo-cayowaa/actions">GitHub Actions</a><a href="/status.json">JSON dos registros</a></nav><h1>Confiabilidade da atualização</h1><p>São Paulo · consulta automática a cada 5 minutos · registros desde '+fmtTime(d.start)+'</p></header><div class="cards">'+cards+'</div>'+(d.manualTest?'<p>Teste manual (fora das métricas de cron): '+fmtTime(d.manualTest.started)+' · estação '+esc(d.manualTest.source)+' · gráficos '+esc(d.manualTest.page)+' · GitHub '+esc(d.manualTest.github)+'</p>':'')+'<h2>Monitor · últimas 24 horas</h2><p>Um quadrado a cada 5 minutos; ausência após 10 min de tolerância. Registros armazenados por 31 dias.</p><form action="/status.json" method="get"><label>Consultar arquivo diário (JSON): <input type="date" name="date" required></label> <button type="submit">Abrir</button></form><div class="metrics"><div><b>'+c.recorded+'</b><small>Registrados</small></div><div><b>'+c.missing+'</b><small>Sem registro</small></div><div><b>'+c.pending+'</b><small>Aguardando</small></div><div><b>'+(c.recorded+c.missing?Math.round(c.recorded*1000/(c.recorded+c.missing))/10+'%':'—')+'</b><small>Cobertura</small></div></div><div class="grid" aria-label="Histórico de consultas do monitor">'+cells+'</div><div class="legend"><span><i class="ok"></i>Consulta registrada</span><span><i class="warn"></i>Falha ou resposta parcial</span><span><i class="missing"></i>Sem registro</span><span><i class="pending"></i>Aguardando</span></div><h2>GitHub Actions · agendamento de 15 min</h2><p>Execuções de cron previstas versus criadas, desde o início da janela do monitor. Consulta: '+esc(x?.github)+' · '+fmtTime(g.checkedAt)+'.</p><div class="metrics"><div><b>'+esc(g.expected)+'</b><small>Previstas</small></div><div><b>'+esc(g.actual)+'</b><small>Criadas</small></div><div><b>'+esc(g.success)+'</b><small>Bem-sucedidas</small></div><div><b>'+esc(g.expected===null||g.actual===null?null:g.expected-g.actual)+'</b><small>Diferença*</small></div></div><p>* Comparação de contagens, não de identidade: o GitHub não expõe o horário de cron original de cada execução; atrasos podem alterar a janela. Disparos manuais e pushes não contam. A lista abaixo inclui execuções anteriores ao monitor e mostra até 30 das últimas agendadas.</p><div class="table"><table><thead><tr><th>Criação</th><th>Início real</th><th>Resultado</th></tr></thead><tbody>'+runs+'</tbody></table></div><h2>Registros recentes</h2><div class="table"><table><thead><tr><th>Esperado</th><th>Executado</th><th>Fonte</th><th>Medição</th><th>Gráficos</th><th>GitHub API</th></tr></thead><tbody>'+samples+'</tbody></table></div><footer>Monitor independente do GitHub Actions, executado no Worker da leitura ao vivo. A ausência de registro não distingue falha do cron de falha de gravação. Horários locais; atraso da estação &gt; 15 min, gráficos &gt; 45 min. Não contém credenciais.</footer></main></body></html>';
   return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
+
+// Recent historical readings; served live independently of Pages deployments.
+const RECENT_KEY='recent-weather-v1', RECENT_TTL=10*60000;
+let recentMemo=null,recentFlight=null;
+const dateSP=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+async function recentUpstream(env,path,kind){
+ const u=new URL('https://api.weather.com'+path);
+ for(const [k,v] of Object.entries({stationId:STATION,format:'json',units:'m',numericPrecision:'decimal',apiKey:env.WU_API_KEY}))u.searchParams.set(k,v);
+ const response=await fetch(u.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000),redirect:'error'});
+ if(!response.ok)throw Error('source unavailable');
+ const raw=await response.json(),rows=raw[kind==='daily'?'summaries':'observations'];
+ if(!Array.isArray(rows)||!rows.length)throw Error('empty source');
+ const map=new Map();
+ for(const o of rows){
+  const stamp=o.obsTimeLocal,m=o.metric; if(o.stationID!==STATION||typeof stamp!=='string'||!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(stamp)||!m||!Number.isFinite(o.epoch)||o.epoch>Date.now()/1000+300)continue;
+  const date=stamp.slice(0,10),hour=Number(stamp.slice(11,13)),partial=Number(stamp.slice(14,16))<58;
+  const d={date,stamp,epoch:o.epoch,qc:number(o.qcStatus),lo:number(m.tempLow),hi:number(m.tempHigh),mean:number(m.tempAvg),feelLo:number(m.heatindexLow),feelHi:number(m.heatindexHigh),feelMean:number(m.heatindexAvg),humLo:number(o.humidityLow),humMean:number(o.humidityAvg),windMean:number(m.windspeedAvg),gust:number(m.windgustHigh),rain:number(m.precipTotal),time:stamp.slice(11,16)};
+  if(!Number.isFinite(d.mean))continue;
+  if(kind==='hourly'){d.hour=hour;d.partial=partial;d.x=hour+(partial?(Number(stamp.slice(14,16))+1)/120:.5);}
+  const key=kind==='hourly'?date+':'+hour:date,old=map.get(key);if(!old||d.epoch>=old.epoch)map.set(key,d);
+ }
+ if(!map.size)throw Error('no valid readings');
+ return [...map.values()].sort((a,b)=>a.epoch-b.epoch);
+}
+async function getRecent(env){
+ let cached=null;try{cached=await env.LIVE_CACHE.get(RECENT_KEY,{type:'json',cacheTtl:30});}catch(_){}
+ if(recentMemo&&(!cached||recentMemo.attemptedAt>cached.attemptedAt))cached=recentMemo;
+ if(cached&&Date.now()-cached.attemptedAt<RECENT_TTL)return cached;
+ if(recentFlight)return recentFlight;
+ recentFlight=(async()=>{
+  const attemptedAt=Date.now(),results=await Promise.allSettled([recentUpstream(env,'/v2/pws/observations/hourly/7day','hourly'),recentUpstream(env,'/v2/pws/dailysummary/7day','daily')]);
+  const next={station:STATION,attemptedAt,asOf:dateSP()};
+  for(const [i,k] of ['hourly','daily'].entries()){
+   const a=results[i],old=cached?.[k]||[], fresh=a.status==='fulfilled'?a.value:[];
+   const records=new Map(old.map(x=>[k==='hourly'?x.date+':'+x.hour:x.date,x]));
+   for(const x of fresh){const id=k==='hourly'?x.date+':'+x.hour:x.date;if(!records.has(id)||records.get(id).epoch<=x.epoch)records.set(id,x);}
+   const cutoff=new Date(Date.now()-8*86400000).toISOString().slice(0,10);
+   next[k]=[...records.values()].filter(x=>x.date>=cutoff&&x.date<=next.asOf).sort((a,b)=>a.epoch-b.epoch);
+   next[k+'Status']=a.status==='fulfilled'?'ok':'fallback';next[k+'FetchedAt']=a.status==='fulfilled'?attemptedAt:cached?.[k+'FetchedAt']??null;
+  }
+  recentMemo=next;try{await env.LIVE_CACHE.put(RECENT_KEY,JSON.stringify(next),{expirationTtl:9*86400});}catch(_){}
+  return next;
+ })();try{return await recentFlight;}finally{recentFlight=null;}
+}
+async function recentEndpoint(request,env){
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:HEADERS});
+ if(request.method!=='GET')return json({error:'method not allowed'},405);
+ const origin=request.headers.get('Origin');if(origin&&origin!==ORIGIN)return json({error:'origin not allowed'},403);
+ const d=await getRecent(env);return json(d,d.hourly.length||d.daily.length?200:503);
+}
+
 export default {
   async fetch(request,env,ctx){
     const path=new URL(request.url).pathname;
+    if(path==='/recent')return recentEndpoint(request,env);
     if(path==='/status'||path==='/status.json'){
       if(request.method!=='GET')return json({error:'method not allowed'},405);
       const date=new URL(request.url).searchParams.get('date');
