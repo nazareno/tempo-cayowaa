@@ -302,7 +302,7 @@ function draw(){
  atext(aw-7,14,'Temp.',{'text-anchor':'end',class:'soft'});atext(aw-7,25,'(°C)',{'text-anchor':'end',class:'soft'});
  if(split-L>=85)txt(split-7,19,'MEDIÇÕES',{class:'axis-phase','text-anchor':'end'});
  else if(split-L>=40)txt(split-4,19,'MED.',{class:'axis-phase','text-anchor':'end'});
- if(split<xEnd){if(xEnd-split>=85)txt(split+7,19,'PREVISÕES',{class:'axis-phase'});else if(xEnd-split>=40)txt(split+4,19,'PREV.',{class:'axis-phase'});node('line',{x1:split,x2:split,y1:top-6,y2:windBottom+8,stroke:'#90978b','stroke-dasharray':'3 3','stroke-width':1,opacity:.8});}
+ if(split<xEnd){if(xEnd-split>=85)txt(split+7,19,'PREVISÕES',{class:'axis-phase'});else if(xEnd-split>=40)txt(split+4,19,'PREV.',{class:'axis-phase'});}
  // Align plots with the same dates and dedicated source slots.
  grid(rainBottom);atext(aw-7,rainY-3,'Chuva',{'text-anchor':'end',class:'soft'});atext(aw-7,rainY+10,'(mm)',{'text-anchor':'end',class:'soft'});
  const maxWind=Math.max(10,Math.ceil(Math.max(0,...allData.flatMap(d=>[d.obs?.gust,d.obs?.windMean,d.fc?.wind]).filter(Number.isFinite))/10)*10),wy=v=>windTop+v/maxWind*(windBottom-windTop);
