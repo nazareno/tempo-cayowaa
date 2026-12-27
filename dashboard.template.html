@@ -8,7 +8,7 @@
       <div class="av-reading"><span class="av-reading-label">Temperatura atual</span><div class="av-reading-value" id="av-current-temp">__CURRENT_TEMP__<span>°C</span></div></div>
       <div class="av-reading av-reading-feel"><span class="av-reading-label">Sensação térmica</span><div class="av-reading-value" id="av-current-feel">__CURRENT_FEEL__<span>°C</span></div></div>
     </div>
-    <div class="av-now-meta"><span id="av-current-stamp">__CURRENT_STAMP__</span><span id="av-live-source" aria-live="polite">Consultando estação…</span><span id="av-freshness" role="status"></span></div>
+    <div class="av-now-meta"><span id="av-current-stamp">__CURRENT_STAMP__</span><span id="av-live-source" aria-live="polite">Consultando estação…</span><span id="av-freshness" role="status"></span><a id="av-live-alt" href="https://tempo-cayowaa-live.nazareno-b98.workers.dev/dashboard" style="color:#276653" hidden>Abrir versão ao vivo de reserva</a></div>
   </section>
   <section class="av-section av-timeline">
     <div class="av-section-heading"><div><h2>Temperatura, chuva e vento</h2><div class="av-period" id="av-period">__PERIOD__</div></div><label class="av-range-select">Período <select id="av-window" class="form-select"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option><option value="all">Desde o início</option></select></label></div>
@@ -230,12 +230,15 @@ const currentTemp=root.querySelector('#av-current-temp'),currentFeel=root.queryS
 const currentFmt=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
 const currentDate=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'});
 const currentTime=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-let liveBusy=false,lastLiveAttempt=0;
+let liveBusy=false,lastLiveAttempt=0,liveRetry=null;
+const liveAlt=root.querySelector('#av-live-alt');
+function liveRetrySoon(){clearTimeout(liveRetry);liveRetry=setTimeout(refreshLive,60000);}
 function freshnessLabel(){
   const epoch=Number(nowPanel.dataset.epoch);
   if(!epoch){freshness.textContent='Sem horário de medição';return;}
   const age=Math.max(0,Math.floor((Date.now()/1000-epoch)/60));
-  freshness.textContent=age>15?'Medição há '+(age>=60?Math.floor(age/60)+' h '+(age%60)+' min':age+' min'):'';
+  freshness.textContent=age>15?'DADOS ATRASADOS · medição há '+(age>=60?Math.floor(age/60)+' h '+(age%60)+' min':age+' min'):'';
+  if(age>15&&location.hostname==='nazareno.github.io'&&liveAlt)liveAlt.hidden=false;
 }
 async function refreshLive(){
   if(liveBusy||document.hidden)return;
@@ -247,6 +250,7 @@ async function refreshLive(){
     const data=await response.json();
     if(data.station!=='ISOPAU402'||!Number.isFinite(data.temp)||!Number.isFinite(data.epoch)||data.epoch<=0||data.epoch>Date.now()/1000+300)throw Error('leitura inválida');
     if(data.epoch>=Number(nowPanel.dataset.epoch||0)){
+      clearTimeout(liveRetry); if(liveAlt)liveAlt.hidden=true;
       const stamp=new Date(data.epoch*1000);
       currentTemp.firstChild.nodeValue=currentFmt(data.temp);
       currentFeel.firstChild.nodeValue=currentFmt(data.feel);
@@ -254,7 +258,7 @@ async function refreshLive(){
       nowPanel.dataset.epoch=String(data.epoch);
       liveSource.textContent=data.status==='ok'?'Consulta ao vivo · a cada 5 min':'Fonte indisponível · última leitura do cache';
     }else liveSource.textContent='Última medição publicada · mais recente que o cache';
-  }catch(_){liveSource.textContent='Consulta ao vivo indisponível · última leitura disponível';}
+  }catch(_){liveSource.textContent='Consulta ao vivo indisponível · tentando novamente em 1 min';if(liveAlt&&location.hostname==='nazareno.github.io')liveAlt.hidden=false;liveRetrySoon();}
   finally{clearTimeout(timeout);liveBusy=false;freshnessLabel();}
 }
 freshnessLabel();setInterval(freshnessLabel,60000);
@@ -489,7 +493,7 @@ function draw(){
  const prettyDate=d=>new Date(d+'T12:00:00-03:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'}).replace('.','');
  const hour=h=>String(h).padStart(2,'0')+'h';
  const rows=[['feelHi','Máx.'],['feelMean','Média'],['feelLo','Mín.']];
- let lastAttempt=0,busy=false;
+ let lastAttempt=0,busy=false,recentRetry=null;
  function el(tag,attrs={},parent){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(parent)parent.append(n);return n;}
  function txt(svg,x,y,s,attrs={}){const n=el('text',{x,y,'font-size':9,fill:'#68776e',...attrs},svg);n.textContent=s;return n;}
  function dateSeries(d){const u=new Date(d+'T12:00:00Z');return Array.from({length:7},(_,i)=>new Date(u.getTime()-i*86400000).toISOString().slice(0,10));}
@@ -519,7 +523,7 @@ function draw(){
    card.append(read);
   }
  }
- async function refresh(){if(busy||document.hidden)return;busy=true;lastAttempt=Date.now();const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);try{const response=await fetch(URL,{mode:'cors',cache:'no-store',signal:c.signal});if(!response.ok)throw Error('HTTP '+response.status);const r=await response.json();if(r.station!=='ISOPAU402'||!/^\d{4}-\d{2}-\d{2}$/.test(r.asOf)||!Array.isArray(r.daily)||!Array.isArray(r.hourly))throw Error('Resposta inválida');document.dispatchEvent(new CustomEvent('cayowaa-recent',{detail:r}));render(r);}catch(e){status.textContent='Observações horárias indisponíveis · tentando novamente';timeline.textContent='Consulta recente indisponível · dados publicados ou última consulta disponível';console.warn('Cayowaá: consulta recente',e);}finally{clearTimeout(timer);busy=false;}}
+ async function refresh(){if(busy||document.hidden)return;busy=true;lastAttempt=Date.now();const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);try{const response=await fetch(URL,{mode:'cors',cache:'no-store',signal:c.signal});if(!response.ok)throw Error('HTTP '+response.status);const r=await response.json();if(r.station!=='ISOPAU402'||!/^\d{4}-\d{2}-\d{2}$/.test(r.asOf)||!Array.isArray(r.daily)||!Array.isArray(r.hourly))throw Error('Resposta inválida');clearTimeout(recentRetry);document.dispatchEvent(new CustomEvent('cayowaa-recent',{detail:r}));render(r);}catch(e){status.textContent='Observações horárias indisponíveis · nova tentativa em 1 min';timeline.textContent='Consulta recente indisponível · dados publicados ou última consulta disponível';const alt=document.getElementById('av-live-alt');if(alt&&location.hostname==='nazareno.github.io')alt.hidden=false;clearTimeout(recentRetry);recentRetry=setTimeout(refresh,60000);console.warn('Cayowaá: consulta recente',e);}finally{clearTimeout(timer);busy=false;}}
  refresh();setInterval(refresh,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastAttempt>=60000)refresh();});
 })();
 
