@@ -3,7 +3,7 @@ const STATION = 'ISOPAU402';
 const ORIGIN = 'https://nazareno.github.io';
 const KEY = 'current-v1';
 const TTL = 5 * 60 * 1000;
-const HEADERS = {'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Accept','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+const HEADERS = {'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'Accept','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const json = (value,status=200) => new Response(JSON.stringify(value),{status,headers:HEADERS});
 const number = v => typeof v==='number' && Number.isFinite(v) ? v : null;
 let inFlight = null;
@@ -60,7 +60,7 @@ const liveWorker = {
     if (request.method!=='GET') return json({error:'method not allowed'},405);
     // Fixed, read-only public station endpoint; caller cannot select a station or upstream URL.
     const origin=request.headers.get('Origin');
-    if (origin && origin!==ORIGIN) return json({error:'origin not allowed'},403);
+    // Public read-only station data; no credentials are returned.
     const value=await getReading(env);
     if (!value.data) return json({station:STATION,status:'unavailable',attemptedAt:value.attemptedAt},503);
     return json({...value.data,status:value.status,attemptedAt:value.attemptedAt});
@@ -206,13 +206,35 @@ async function getRecent(env){
 async function recentEndpoint(request,env){
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:HEADERS});
  if(request.method!=='GET')return json({error:'method not allowed'},405);
- const origin=request.headers.get('Origin');if(origin&&origin!==ORIGIN)return json({error:'origin not allowed'},403);
+ // Public read-only observations; CORS is allowed for the public dashboard.
  const d=await getRecent(env);return json(d,d.hourly.length||d.daily.length?200:503);
+}
+
+// Same-origin live dashboard. Keep the published charts as the base, but hydrate
+// current and recent observations on the server, so the first view needs no CORS.
+const PAGE_KEY='dashboard-html-v1';
+async function dashboardPage(request,env,ctx){
+ if(request.method!=='GET')return json({error:'method not allowed'},405);
+ const [stored,upstream,live,recent]=await Promise.all([
+  env.LIVE_CACHE.get(PAGE_KEY,{type:'json',cacheTtl:60}).catch(()=>null),
+  fetch(SITE,{signal:AbortSignal.timeout(10000),headers:{'Cache-Control':'no-cache'}}).then(async r=>{if(!r.ok)throw Error('pages');const html=await r.text();if(!html.includes('av-current-temp')||!html.includes('av-multiple-grid'))throw Error('invalid page');return {html,build:readBuild(html)||0};}).catch(()=>null),
+  getReading(env).catch(()=>null),getRecent(env).catch(()=>null)
+ ]);
+ const base=upstream&&(!stored||upstream.build>=stored.build)?upstream:stored;
+ if(!base)return new Response('Página temporariamente indisponível. Consulte /status.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
+ if(upstream&&(!stored||upstream.build>stored.build))ctx.waitUntil(env.LIVE_CACHE.put(PAGE_KEY,JSON.stringify(upstream)).catch(()=>{}));
+ const current=live?.data?{...live.data,status:live.status,attemptedAt:live.attemptedAt}:null;
+ const payload=JSON.stringify({current,recent}).replace(/</g,'\\u003c');
+ let html=base.html.replace('<head>','<head><base href="'+SITE+'"><script>window.__cayowaaBoot='+payload+';</script>');
+ html=html.replace("const response=await fetch(LIVE_URL,", "const initial=window.__cayowaaBoot?.current; if(initial)window.__cayowaaBoot.current=null; const response=initial?new Response(JSON.stringify(initial)):await fetch(LIVE_URL,");
+ html=html.replace("const response=await fetch(URL,{mode:'cors',cache:'no-store',signal:c.signal});", "const initial=window.__cayowaaBoot?.recent; if(initial)window.__cayowaaBoot.recent=null; const response=initial?new Response(JSON.stringify(initial)):await fetch(URL,{mode:'cors',cache:'no-store',signal:c.signal});");
+ return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
 
 export default {
   async fetch(request,env,ctx){
     const path=new URL(request.url).pathname;
+    if(path==='/dashboard')return dashboardPage(request,env,ctx);
     if(path==='/recent')return recentEndpoint(request,env);
     if(path==='/status'||path==='/status.json'){
       if(request.method!=='GET')return json({error:'method not allowed'},405);
@@ -222,5 +244,5 @@ export default {
     }
     return liveWorker.fetch(request,env,ctx);
   },
-  async scheduled(event,env,ctx){await audit(event,env);}
+  async scheduled(event,env,ctx){await Promise.all([audit(event,env),getRecent(env).catch(()=>null)]);}
 };
