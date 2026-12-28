@@ -210,24 +210,56 @@ async function recentEndpoint(request,env){
  const d=await getRecent(env);return json(d,d.hourly.length||d.daily.length?200:503);
 }
 
+
+// Daily forecast, independent of Pages builds; retain the last valid response.
+const FC_KEY='daily-forecast-v1', FC_TTL=30*60000;
+let fcMemo=null,fcFlight=null;
+async function getForecast(env){
+ let cached=null;try{cached=await env.LIVE_CACHE.get(FC_KEY,{type:'json',cacheTtl:30});}catch(_){}
+ if(fcMemo&&(!cached||fcMemo.attemptedAt>cached.attemptedAt))cached=fcMemo;
+ if(cached&&cached.asOf===dateSP()&&Date.now()-cached.attemptedAt<(cached.status==='ok'?FC_TTL:TTL))return cached;
+ if(fcFlight)return fcFlight;
+ fcFlight=(async()=>{
+  const attemptedAt=Date.now(),asOf=dateSP();let next;
+  try{
+   if(!env.WU_API_KEY)throw Error('missing credential');
+   const u=new URL('https://api.weather.com/v3/wx/forecast/daily/5day');
+   for(const [k,v] of Object.entries({geocode:"-23.541,-46.686",language:'pt-BR',units:'m',format:'json',apiKey:env.WU_API_KEY}))u.searchParams.set(k,v);
+   const res=await fetch(u.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000),redirect:'error'});
+   if(!res.ok)throw Error('forecast unavailable');
+   const p=await res.json(),speeds=p.daypart?.[0]?.windSpeed||[];
+   const days=(p.validTimeLocal||[]).map((t,i)=>{const date=t.slice(0,10),w=speeds.slice(2*i,2*i+2).filter(Number.isFinite);return {date,lo:number(p.calendarDayTemperatureMin?.[i]),hi:number(p.calendarDayTemperatureMax?.[i]),rain:number(p.qpf?.[i]),wind:w.length?Math.max(...w):null};}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&d.date>=asOf);
+   if(days.length<4||days.some(d=>d.date!==asOf&&(!Number.isFinite(d.lo)||!Number.isFinite(d.hi)||d.lo>d.hi)))throw Error('incomplete forecast');
+   next={station:STATION,source:'The Weather Company',asOf,attemptedAt,fetchedAt:attemptedAt,status:'ok',days};
+  }catch(_){next={station:STATION,source:'The Weather Company',asOf,attemptedAt,fetchedAt:cached?.fetchedAt??null,status:'fallback',days:(cached?.days||[]).filter(d=>d.date>=asOf)};}
+  fcMemo=next;try{await env.LIVE_CACHE.put(FC_KEY,JSON.stringify(next),{expirationTtl:7*86400});}catch(_){}return next;
+ })();try{return await fcFlight;}finally{fcFlight=null;}
+}
+async function forecastEndpoint(request,env){
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:HEADERS});
+ if(request.method!=='GET')return json({error:'method not allowed'},405);
+ const d=await getForecast(env);return json(d,d.days.length?200:503);
+}
+
 // Same-origin live dashboard. Keep the published charts as the base, but hydrate
 // current and recent observations on the server, so the first view needs no CORS.
 const PAGE_KEY='dashboard-html-v1';
 async function dashboardPage(request,env,ctx){
  if(request.method!=='GET')return json({error:'method not allowed'},405);
- const [stored,upstream,live,recent]=await Promise.all([
+ const [stored,upstream,live,recent,forecast]=await Promise.all([
   env.LIVE_CACHE.get(PAGE_KEY,{type:'json',cacheTtl:60}).catch(()=>null),
   fetch(SITE,{signal:AbortSignal.timeout(10000),headers:{'Cache-Control':'no-cache'}}).then(async r=>{if(!r.ok)throw Error('pages');const html=await r.text();if(!html.includes('av-current-temp')||!html.includes('av-multiple-grid'))throw Error('invalid page');return {html,build:readBuild(html)||0};}).catch(()=>null),
-  getReading(env).catch(()=>null),getRecent(env).catch(()=>null)
+  getReading(env).catch(()=>null),getRecent(env).catch(()=>null),getForecast(env).catch(()=>null)
  ]);
  const base=upstream&&(!stored||upstream.build>=stored.build)?upstream:stored;
  if(!base)return new Response('Página temporariamente indisponível. Consulte /status.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
  if(upstream&&(!stored||upstream.build>stored.build))ctx.waitUntil(env.LIVE_CACHE.put(PAGE_KEY,JSON.stringify(upstream)).catch(()=>{}));
  const current=live?.data?{...live.data,status:live.status,attemptedAt:live.attemptedAt}:null;
- const payload=JSON.stringify({current,recent}).replace(/</g,'\\u003c');
+ const payload=JSON.stringify({current,recent,forecast}).replace(/</g,'\\u003c');
  let html=base.html.replace('<head>','<head><base href="'+SITE+'"><script>window.__cayowaaBoot='+payload+';</script>');
  html=html.replace("const response=await fetch(LIVE_URL,", "const initial=window.__cayowaaBoot?.current; if(initial)window.__cayowaaBoot.current=null; const response=initial?new Response(JSON.stringify(initial)):await fetch(LIVE_URL,");
  html=html.replace("const response=await fetch(URL,{mode:'cors',cache:'no-store',signal:c.signal});", "const initial=window.__cayowaaBoot?.recent; if(initial)window.__cayowaaBoot.recent=null; const response=initial?new Response(JSON.stringify(initial)):await fetch(URL,{mode:'cors',cache:'no-store',signal:c.signal});");
+ if(!html.includes('id="av-forecast-status"')){html=html.replace("<div class=\"av-legend\" aria-label=\"Legenda da linha do tempo\">","<p class=\"av-recent-status\" id=\"av-forecast-status\" aria-live=\"polite\">Previsão: última publicação da página.</p>\n    <div class=\"av-legend\" aria-label=\"Legenda da linha do tempo\">").replace("setWindow();details();draw();scrollToSelected();new ResizeObserver(draw).observe(chart);","setWindow();details();draw();scrollToSelected();new ResizeObserver(draw).observe(chart);\n const fcStatus=root.querySelector('#av-forecast-status'),fcTime=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});\n const publishedAt=Date.parse(today+'T'+(root.querySelector('.av-snapshot span:nth-child(2)')?.textContent.match(/(\\d{2})h(\\d{2})/)||[]).slice(1).join(':')+':00-03:00');\n let fcBusy=false,fcLast=0,fcApplied=Number.isFinite(publishedAt)?publishedAt:0,fcRetry;\n function applyForecast(f){\n  if(f.station!=='ISOPAU402'||!Array.isArray(f.days)||!Number.isFinite(f.fetchedAt)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(f.asOf))throw Error('invalid forecast');\n  const days=f.days.filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d.date)&&d.date>=f.asOf&&d.date>=today);\n  if(!days.length)throw Error('empty forecast');\n  if(f.fetchedAt<fcApplied){fcStatus.textContent='Previsão: publicação da página (mais recente que o cache ao vivo).';return;}\n  const previous=data[selected]?.date,follow=previous===today; if(f.asOf>today)today=f.asOf;\n  const byDay=new Map(allData.filter(d=>d.obs||d.date<=today).map(d=>[d.date,{...d,fc:null}]));\n  if(!byDay.has(today))byDay.set(today,{date:today,obs:null,fc:null});\n  for(const fc of days){const d=byDay.get(fc.date)||{date:fc.date,obs:null,fc:null};d.fc=fc;byDay.set(fc.date,d);}\n  allData.splice(0,allData.length,...[...byDay.values()].sort((a,b)=>a.date.localeCompare(b.date)));\n  fcApplied=f.fetchedAt;setWindow();if(!follow&&previous){const i=data.findIndex(d=>d.date===previous);if(i>=0){selected=i;sel.value=i;}}details();draw();if(follow)scrollToSelected();\n  const stale=Date.now()-f.fetchedAt>45*60000;\n  fcStatus.textContent='Previsão · '+fcTime.format(new Date(f.fetchedAt))+' · '+(f.status==='ok'&&!stale?'ao vivo':'cache / atualização pendente');\n }\n async function refreshForecast(){if(fcBusy||document.hidden)return;fcBusy=true;fcLast=Date.now();const c=new AbortController(),timer=setTimeout(()=>c.abort(),25000);try{const boot=window.__cayowaaBoot?.forecast;if(boot)window.__cayowaaBoot.forecast=null;const r=boot?boot:await fetch('https://tempo-cayowaa-live.nazareno-b98.workers.dev/forecast',{mode:'cors',cache:'no-store',signal:c.signal}).then(x=>{if(!x.ok)throw Error('forecast unavailable');return x.json();});applyForecast(r);clearTimeout(fcRetry);if(r.status!=='ok')fcRetry=setTimeout(refreshForecast,60000);}catch(_){fcStatus.textContent='Previsão · '+(fcApplied>publishedAt?fcTime.format(new Date(fcApplied))+' · última consulta disponível':'última publicação da página')+' · nova tentativa em 1 min';clearTimeout(fcRetry);fcRetry=setTimeout(refreshForecast,60000);}finally{clearTimeout(timer);fcBusy=false;}}\n refreshForecast();setInterval(refreshForecast,30*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-fcLast>=60000)refreshForecast();});\n").replace(" | Previsão: última publicação da página.",'');}
  return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
 
@@ -236,6 +268,7 @@ export default {
     const path=new URL(request.url).pathname;
     if(path==='/dashboard')return dashboardPage(request,env,ctx);
     if(path==='/recent')return recentEndpoint(request,env);
+    if(path==='/forecast')return forecastEndpoint(request,env);
     if(path==='/status'||path==='/status.json'){
       if(request.method!=='GET')return json({error:'method not allowed'},405);
       const date=new URL(request.url).searchParams.get('date');
@@ -244,5 +277,5 @@ export default {
     }
     return liveWorker.fetch(request,env,ctx);
   },
-  async scheduled(event,env,ctx){await Promise.all([audit(event,env),getRecent(env).catch(()=>null)]);}
+  async scheduled(event,env,ctx){await Promise.all([audit(event,env),getRecent(env).catch(()=>null),getForecast(env).catch(()=>null)]);}
 };
